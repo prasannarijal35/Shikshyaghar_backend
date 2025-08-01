@@ -1,4 +1,4 @@
-import { uploadPath } from "@/middleware/multer.middleware";
+import { uploadPath } from "@/middlewares/multer.middleware";
 
 export const generateFileURL = (imagePath: string | null) => {
   if (!imagePath) return null;
