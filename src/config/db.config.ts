@@ -1,6 +1,6 @@
 import { ModelCtor, Sequelize } from "sequelize-typescript";
 import { Dialect } from "sequelize";
-// import * as models from "@/models";
+import * as models from "@/models";
 
 const sequelize = new Sequelize({
   database: process.env.DB_NAME,
@@ -9,7 +9,7 @@ const sequelize = new Sequelize({
   port: parseInt(process.env.DB_PORT || "3306"),
   username: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
-  //   models: Object.values(models) as ModelCtor[],
+  models: Object.values(models) as ModelCtor[],
   logging: console.log,
   dialectOptions: {
     decimalNumbers: true,
