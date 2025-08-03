@@ -1,5 +1,11 @@
 import { Router } from "express";
-const router: Router = Router();
+const router = Router();
+import subjectRoutes from "./subject/route";
+import gradeRoutes from "./grade/route";
+import gradeSubjectRoutes from "./gradeSubject/route";
+router.use("/subject", subjectRoutes);
+router.use("/gradeSubject", gradeSubjectRoutes);
+router.use("/grade", gradeRoutes);
 
 import StudentRoutes from "./students/routes";
 import TeacherRoutes from "./teachers/routes";
