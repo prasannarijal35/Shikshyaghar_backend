@@ -1,5 +1,5 @@
 import { Grade } from "@/models";
-import generateUniqueSlug from "@/utils/Slugify";
+import generateUniqueSlug from "@/utils/slugify";
 import { Request, Response } from "express";
 
 const create = async (req: Request, res: Response) => {
