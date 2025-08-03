@@ -1,4 +1,3 @@
-
 import express, { Request, Response, NextFunction } from "express";
 import cors from "cors";
 // import helmet from "helmet"; // optional but recommended
@@ -7,15 +6,8 @@ import V1Routes from "@/routes/v1";
 import { uploadsDir } from "@/middlewares/multer.middleware";
 import ApiError from "./utils/apiError";
 import { errorHandlerMiddleware } from "./middlewares";
-import express, { json, urlencoded } from "express";
-import V1Routes from "@/routes/v1";
-import cors from "cors";
+import { json, urlencoded } from "express";
 
-
-import { Request, Response } from "express";
-import ApiError from "./utils/apiError";
-import { uploadsDir } from "./middlewares/multer.middleware";
-import { errorHandlerMiddleware } from "./middlewares";
 const app = express();
 app.use(
   cors({
