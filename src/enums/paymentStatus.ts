@@ -1,7 +1,7 @@
 enum PaymentStatus {
-  PENDING = "pending",
-  SUCCESS = "success",
-  FAILED = "failed",
+  UNPAID = "unpaid",       
+  PROCESSING = "processing", 
+  PAID = "paid",            
 }
 
 export default PaymentStatus;
