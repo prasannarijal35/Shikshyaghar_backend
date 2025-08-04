@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models";
+import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 
@@ -14,6 +14,12 @@ const getTeacherByIdController = async (
     const teacher = await User.findOne({
       where: { id, role: "teacher" },
       attributes: { exclude: ["password"] },
+      include: [
+        {
+          model: Teacher,
+          as: "teacher",
+        },
+      ],
     });
 
     if (!teacher) {

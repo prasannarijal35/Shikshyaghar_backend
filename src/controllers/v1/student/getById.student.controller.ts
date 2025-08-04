@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models";
+import { User, Student } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
+import Role from "@/enums/role";
 
 const getStudentByIdController = async (
   req: Request,
@@ -9,11 +10,12 @@ const getStudentByIdController = async (
   next: NextFunction
 ) => {
   try {
-    const id = req.params.id;
+    const id = parseInt(req.params.id, 10);
 
     const student = await User.findOne({
-      where: { id, role: "student" },
+      where: { id, role: Role.STUDENT },
       attributes: { exclude: ["password"] },
+      include: [{ model: Student, as: "student" }], // optional: include student details
     });
 
     if (!student) {

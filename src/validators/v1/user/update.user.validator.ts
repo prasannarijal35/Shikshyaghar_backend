@@ -1,15 +1,26 @@
 import { body } from "express-validator";
+import Role from "@/enums/role";
 
 export const updateUserValidator = [
-  body("role").optional().isIn(["student", "teacher"]),
-  body("fullName").optional().notEmpty(),
-  body("email").optional().isEmail(),
-  body("password").optional().isLength({ min: 6 }),
-  body("phone").optional().notEmpty(),
-  body("gender").optional().isIn(["male", "female", "other"]),
-  body("birthYear")
+  body("role")
     .optional()
-    .isInt({ min: 1900, max: new Date().getFullYear() }),
-  body("currentlyStudying").optional().isString(),
-  body("teachingExperience").optional().isInt({ min: 0 }),
+    .isIn([Role.STUDENT, Role.TEACHER])
+    .withMessage("Role must be either 'student' or 'teacher'"),
+
+  body("fullName")
+    .optional()
+    .notEmpty()
+    .withMessage("Full name cannot be empty"),
+
+  body("email")
+    .optional()
+    .isEmail()
+    .withMessage("Please provide a valid email address"),
+
+  body("password")
+    .optional()
+    .isLength({ min: 6 })
+    .withMessage("Password must be at least 6 characters long"),
+
+  body("address").optional().isString().withMessage("Address must be a string"),
 ];

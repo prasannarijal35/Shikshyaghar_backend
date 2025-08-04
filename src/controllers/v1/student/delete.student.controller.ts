@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import { User } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
+import Role from "@/enums/role";
 
 const deleteStudentController = async (
   req: Request,
@@ -11,7 +12,8 @@ const deleteStudentController = async (
   try {
     const id = req.params.id;
 
-    const student = await User.findOne({ where: { id, role: "student" } });
+    // Find user with role STUDENT
+    const student = await User.findOne({ where: { id, role: Role.STUDENT } });
 
     if (!student) {
       return next(new ApiError({ status: 404, message: "Student not found" }));

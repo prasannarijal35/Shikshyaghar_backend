@@ -1,7 +1,9 @@
 import { Request, Response, NextFunction } from "express";
+import { User } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
-import { User } from "@/models";
+import generateUniqueSlug from "@/utils/slugify";
+import Role from "@/enums/role";
 
 const createUserController = async (
   req: Request,
@@ -9,7 +11,29 @@ const createUserController = async (
   next: NextFunction
 ) => {
   try {
-    const user = await User.create(req.body);
+    const { fullName, email, password, role, address } = req.body;
+
+    if (![Role.STUDENT, Role.TEACHER].includes(role)) {
+      throw new ApiError({
+        status: 400,
+        message: "Invalid role",
+      });
+    }
+
+    const slug = await generateUniqueSlug({
+      model: User,
+      text: fullName,
+    });
+
+    const user = await User.create({
+      fullName,
+      email,
+      password,
+      role,
+      address,
+      slug,
+    });
+
     new ApiResponse({
       status: 201,
       message: "User created successfully",

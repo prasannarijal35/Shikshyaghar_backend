@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models";
+import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
-import { UserRole } from "@/models/user.model";
+import Role from "@/enums/role";
 import generateUniqueSlug from "@/utils/slugify";
 
 const createTeacherController = async (
@@ -15,33 +15,48 @@ const createTeacherController = async (
       fullName,
       email,
       password,
-      phone,
-      gender,
-      birthYear,
-      teachingExperience,
+      address,
+      bio,
+      experience,
+      rate,
+      availability,
     } = req.body;
 
+    // Generate unique slug for user
     const slug = await generateUniqueSlug({
       model: User,
       text: fullName,
     });
 
-    const teacher = await User.create({
-      role: "teacher" as UserRole,
+    // Create User with role 'teacher'
+    const user = await User.create({
       fullName,
       email,
       password,
-      phone,
-      gender,
-      birthYear,
-      teachingExperience,
+      role: Role.TEACHER,
+      address,
       slug,
     });
+
+    // Create Teacher linked to the user
+    const teacher = await Teacher.create({
+      userId: user.id,
+      bio,
+      experience,
+      rate,
+      availability,
+    });
+
+    // Combine user and teacher info in response
+    const result = {
+      user,
+      teacher,
+    };
 
     new ApiResponse({
       status: 201,
       message: "Teacher created successfully",
-      data: teacher,
+      data: result,
     }).send(res);
   } catch (error) {
     next(error);

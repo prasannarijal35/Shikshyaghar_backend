@@ -6,14 +6,20 @@ const createStudentValidator = [
   body("password")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
-  body("phone").notEmpty().withMessage("Phone is required"),
-  body("gender")
-    .isIn(["male", "female", "other"])
-    .withMessage("Gender must be valid"),
-  body("birthYear")
-    .isInt({ min: 1900, max: new Date().getFullYear() })
-    .withMessage("Valid birth year is required"),
-  body("currentlyStudying").optional().isString(),
+  body("address").optional().isString().withMessage("Address must be a string"),
+
+  body("educationLevel")
+    .notEmpty()
+    .withMessage("Education level is required")
+    .isString()
+    .withMessage("Education level must be a string"),
+
+  body("bio").optional().isString().withMessage("Bio must be a string"),
+
+  body("gradeId")
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage("Grade ID must be a positive integer"),
 ];
 
 export default createStudentValidator;
