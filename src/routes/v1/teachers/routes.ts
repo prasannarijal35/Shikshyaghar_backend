@@ -13,7 +13,7 @@ import { Router } from "express";
 import { validate } from "uuid";
 const router: Router = Router();
 
-router.post("/", createTeacherValidator, validate, createTeacherController);
+router.post("/", createTeacherValidator, createTeacherController);
 router.get("/", getAllTeachersController);
 router.get("/:id", getTeacherByIdController);
 router.put("/:id", updateTeacherValidator, validate, updateTeacherController);

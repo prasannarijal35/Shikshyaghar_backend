@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models";
+import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 
 const getAllTeachersController = async (
@@ -8,7 +8,17 @@ const getAllTeachersController = async (
   next: NextFunction
 ) => {
   try {
-    const teachers = await User.findAll({ where: { role: "teacher" } });
+    const teachers = await User.findAll({
+      where: { role: "teacher" },
+      include: [
+        {
+          model: Teacher,
+          as: "teacher", // Make sure this alias matches your model association
+        },
+      ],
+      attributes: { exclude: ["password"] }, // Don't return passwords
+    });
+
     new ApiResponse({
       status: 200,
       message: "Teachers fetched successfully",

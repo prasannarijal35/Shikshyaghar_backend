@@ -1,49 +1,59 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models";
+import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 import generateUniqueSlug from "@/utils/slugify";
-import { UserRole } from "@/models/user.model";
+import Role from "@/enums/role";
 
-const updateStudentController = async (
+const updateTeacherController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   try {
     const id = req.params.id;
-    const student = await User.findOne({
-      where: { id, role: "student" as UserRole },
+
+    // Fetch teacher user with role check
+    const teacherUser = await User.findOne({
+      where: { id, role: Role.TEACHER },
     });
 
-    if (!student) {
-      return next(new ApiError({ status: 404, message: "Student not found" }));
+    if (!teacherUser) {
+      return next(new ApiError({ status: 404, message: "Teacher not found" }));
     }
 
-    let slug = student.slug;
-    if (req.body.fullName && req.body.fullName !== student.fullName) {
+    // Slug update if fullName is changing
+    let slug = teacherUser.slug;
+    if (req.body.fullName && req.body.fullName !== teacherUser.fullName) {
       slug = await generateUniqueSlug({
         model: User,
         text: req.body.fullName,
-        id: student.id,
+        id: teacherUser.id,
       });
     }
 
-    await student.update({ ...req.body, role: "student" as UserRole, slug });
+    // Update user data
+    await teacherUser.update({
+      ...req.body,
+      role: Role.TEACHER, // Reinforce role to avoid unauthorized changes
+      slug,
+    });
 
-    const updatedStudent = await User.findOne({
-      where: { id, role: "student" },
+    // Fetch updated teacher user with relation and exclude password
+    const updatedTeacher = await User.findOne({
+      where: { id, role: Role.TEACHER },
       attributes: { exclude: ["password"] },
+      include: [{ model: Teacher, as: "teacher" }],
     });
 
     new ApiResponse({
       status: 200,
-      message: "Student updated successfully",
-      data: updatedStudent,
+      message: "Teacher updated successfully",
+      data: updatedTeacher,
     }).send(res);
   } catch (error) {
     next(error);
   }
 };
 
-export default updateStudentController;
+export default updateTeacherController;

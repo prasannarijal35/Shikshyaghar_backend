@@ -1,15 +1,14 @@
 import { body } from "express-validator";
 
 const updateStudentValidator = [
-  body("fullName").optional().notEmpty(),
-  body("email").optional().isEmail(),
-  body("password").optional().isLength({ min: 6 }),
-  body("phone").optional().notEmpty(),
-  body("gender").optional().isIn(["male", "female", "other"]),
-  body("birthYear")
+  body("educationLevel")
     .optional()
-    .isInt({ min: 1900, max: new Date().getFullYear() }),
-  body("currentlyStudying").optional().isString(),
+    .isString()
+    .withMessage("Education level must be a string"),
+
+  body("bio").optional().isString().withMessage("Bio must be a string"),
+
+  body("gradeId").optional().isInt().withMessage("Grade ID must be an integer"),
 ];
 
 export default updateStudentValidator;

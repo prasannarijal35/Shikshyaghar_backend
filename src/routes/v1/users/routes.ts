@@ -6,10 +6,12 @@ import {
   getUserByIdController,
   updateUserController,
   deleteUserController,
+  createUserController,
 } from "@/controllers/v1/user";
 import validate from "@/validators/v1/validate";
-import { updateUserValidator } from "@/validators/v1/user";
+import { createUserValidator, updateUserValidator } from "@/validators/v1/user";
 
+router.post("/", createUserValidator, validate, createUserController);
 router.get("/", getAllUsersController);
 router.get("/:id", getUserByIdController);
 router.put("/:id", updateUserValidator, validate, updateUserController);
