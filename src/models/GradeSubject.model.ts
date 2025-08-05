@@ -16,7 +16,7 @@ interface IGradeSubject {
   id?: number;
   gradeId: number;
   subjectId: number;
-  price: number; // <-- Added this
+  price: number;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -36,7 +36,7 @@ class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
 
   @ForeignKey(() => Grade)
   @Column({
-    type: DataType.BIGINT,
+    type: DataType.INTEGER,
     allowNull: false,
   })
   gradeId!: number;

@@ -12,6 +12,7 @@ import {
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import User from "./user.model";
+import Grade from "./Grade.model";
 
 interface IStudent {
   id?: number;
@@ -34,7 +35,7 @@ export class Student extends Model<IStudent, Optional<IStudent, "id">> {
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    unique: true, // Ensures 1:1 mapping with User
+    unique: true,
   })
   userId!: number;
 
@@ -53,11 +54,15 @@ export class Student extends Model<IStudent, Optional<IStudent, "id">> {
   })
   bio?: string;
 
+  @ForeignKey(() => Grade)
   @Column({
     type: DataType.INTEGER,
     allowNull: true,
   })
   gradeId?: number;
+
+  @BelongsTo(() => Grade)
+  grade?: Grade;
 
   @CreatedAt
   createdAt!: Date;
