@@ -12,6 +12,12 @@ export const assignValidator = () => [
     .withMessage("Subject ID is required.")
     .isInt({ gt: 0 })
     .withMessage("Subject ID must be a positive integer"),
+
+  body("price")
+    .exists({ checkFalsy: true })
+    .withMessage("Price is required.")
+    .isFloat({ gt: 0 })
+    .withMessage("Price must be a positive number"),
 ];
 
 export const getSubjectsValidator = () => [

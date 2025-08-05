@@ -5,8 +5,9 @@ import Subject from "@/models/Subject.model";
 
 const getSubjectGradeById = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
+
   if (isNaN(id)) {
-    return res.status(400).json({ message: "Invalid grade-subject ID" });
+    return res.status(400).json({ message: "Invalid grade-subject ID." });
   }
 
   try {
@@ -22,7 +23,14 @@ const getSubjectGradeById = async (req: Request, res: Response) => {
 
     return res.status(200).json({
       message: "Grade-subject record fetched successfully.",
-      data: record,
+      data: {
+        id: record.id,
+        grade: record.grade,
+        subject: record.subject,
+        price: record.price, // ✅ this will return the price
+        createdAt: record.createdAt,
+        updatedAt: record.updatedAt,
+      },
     });
   } catch (error: any) {
     return res.status(500).json({

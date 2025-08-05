@@ -9,9 +9,25 @@ const getAllSubjectGrades = async (req: Request, res: Response) => {
       include: [Grade, Subject],
       order: [["createdAt", "DESC"]],
     });
+
+    const result = records.map((record) => ({
+      id: record.id,
+      price: record.price, // ✅ Explicitly include price
+      grade: {
+        id: record.grade?.id,
+        name: record.grade?.name,
+      },
+      subject: {
+        id: record.subject?.id,
+        name: record.subject?.name,
+      },
+      createdAt: record.createdAt,
+      updatedAt: record.updatedAt,
+    }));
+
     return res.status(200).json({
       message: "All grade-subject records fetched successfully.",
-      data: records,
+      data: result,
     });
   } catch (error: any) {
     return res.status(500).json({
