@@ -16,6 +16,7 @@ interface IGradeSubject {
   id?: number;
   gradeId: number;
   subjectId: number;
+  price: number; // <-- Added this
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -46,6 +47,13 @@ class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
     allowNull: false,
   })
   subjectId!: number;
+
+  @Column({
+    type: DataType.FLOAT,
+    allowNull: false,
+    defaultValue: 0, // optional
+  })
+  price!: number;
 
   @BelongsTo(() => Grade)
   grade!: Grade;
