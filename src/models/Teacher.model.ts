@@ -18,7 +18,6 @@ interface ITeacher {
   userId: number;
   bio?: string;
   experience: number;
-  rate: number;
   availability: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -35,7 +34,7 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    unique: true, // Ensures 1:1 mapping with User
+    unique: true,
   })
   userId!: number;
 
@@ -53,12 +52,6 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
     allowNull: false,
   })
   experience!: number;
-
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-  })
-  rate!: number;
 
   @Column({
     type: DataType.STRING,

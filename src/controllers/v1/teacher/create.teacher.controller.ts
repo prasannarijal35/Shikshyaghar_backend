@@ -43,7 +43,6 @@ const createTeacherController = async (
       userId: user.id,
       bio,
       experience,
-      rate,
       availability,
     });
 

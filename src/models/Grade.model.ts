@@ -5,8 +5,10 @@ import {
   DataType,
   CreatedAt,
   UpdatedAt,
+  HasMany,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
+import Student from "./Student.model";
 
 interface IGrade {
   id?: number;
@@ -22,7 +24,7 @@ interface IGrade {
 })
 class Grade extends Model<IGrade, Optional<IGrade, "id">> {
   @Column({
-    type: DataType.BIGINT,
+    type: DataType.INTEGER,
     autoIncrement: true,
     primaryKey: true,
   })
@@ -40,6 +42,9 @@ class Grade extends Model<IGrade, Optional<IGrade, "id">> {
     unique: true,
   })
   slug!: string;
+
+  @HasMany(() => Student)
+  students?: Student[];
 
   @CreatedAt
   createdAt!: Date;
