@@ -1,33 +1,31 @@
+import { TeacherSubject } from "@/models";
 import { Request, Response } from "express";
-import TeacherSubject from "@/models/TeacherSubject.model";
-import { ApiResponse } from "@/utils";
 
 const remove = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
 
-    const assignment = await TeacherSubject.findByPk(id);
+    const teacherSubject = await TeacherSubject.findByPk(id);
 
-    if (!assignment) {
-      return new ApiResponse({
+    if (!teacherSubject) {
+      return res.status(404).json({
         status: 404,
-        message: "Teacher-subject assignment not found.",
-      }).send(res);
+        message: "Subject not found.",
+      });
     }
 
-    await assignment.destroy();
+    await teacherSubject.destroy();
 
-    return new ApiResponse({
+    return res.status(200).json({
       status: 200,
-      message: "Teacher-subject assignment deleted successfully.",
-    }).send(res);
+      message: "Subject deleted successfully.",
+    });
   } catch (error) {
-    return new ApiResponse({
+    return res.status(500).json({
       status: 500,
-      message: "Failed to delete assignment.",
-      data: null,
-      errors: [(error as Error).message],
-    }).send(res);
+      message: "Failed to delete subject.",
+      error: (error as Error).message,
+    });
   }
 };
 

@@ -22,7 +22,7 @@ interface ISubject {
 })
 class Subject extends Model<ISubject, Optional<ISubject, "id">> {
   @Column({
-    type: DataType.BIGINT,
+    type: DataType.INTEGER,
     autoIncrement: true,
     primaryKey: true,
   })
