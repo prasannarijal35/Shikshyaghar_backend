@@ -51,3 +51,9 @@ export const getTeacherSubjectValidator = [idParamValidator];
 
 // Delete Validator
 export const deleteTeacherSubjectValidator = [idParamValidator];
+export default {
+  createTeacherSubjectValidator,
+  updateTeacherSubjectValidator,
+  getTeacherSubjectValidator,
+  deleteTeacherSubjectValidator,
+};
