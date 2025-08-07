@@ -1,16 +1,10 @@
 import { Request, Response } from "express";
 import { Subscription } from "@/models";
-
-export const createSubscription = async (req: Request, res: Response) => {
+import { SubscriptionStatus } from "@/enums";
+const createSubscription = async (req: Request, res: Response) => {
   try {
     const { studentId, teacherSubjectId, startDate, duration } = req.body;
 
-    // Basic validation
-    if (!studentId || !teacherSubjectId || !startDate || !duration) {
-      return res.status(400).json({ message: "Missing required fields" });
-    }
-
-    // Calculate endDate based on startDate + duration (days)
     const start = new Date(startDate);
     const end = new Date(start);
     end.setDate(start.getDate() + Number(duration));
@@ -21,7 +15,7 @@ export const createSubscription = async (req: Request, res: Response) => {
       startDate: start,
       endDate: end,
       duration,
-      status: "active",
+      status: SubscriptionStatus.ACTIVE,
     });
 
     return res.status(201).json({
@@ -33,3 +27,4 @@ export const createSubscription = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Server error", error });
   }
 };
+export default createSubscription;

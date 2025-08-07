@@ -1,52 +1,69 @@
-// import { Request, Response } from "express";
-// import { Payment, subscriptionPlan, User } from "@/models";
-// import { PaymentMethod, PaymentStatus } from "@/enums";
-// import { createKhaltiPaymentURL } from "@/utils/khaltiUtil";
-// import ApiError from "@/utils/apiError";
-// import ApiResponse from "@/utils/apiResponse";
+import { Request, Response } from "express";
+import { Subscription, Payment, TeacherSubject, User } from "@/models";
+import { ApiError, ApiResponse, createKhaltiPaymentURL } from "@/utils";
+import { PaymentMethod, PaymentStatus } from "@/enums";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
 
-// const createSubscriptionPayment = async (req: Request, res: Response) => {
-//   try {
-//     const { planId } = req.params;
-//     const user: User = req.user!;
+const createSubscriptionPayment = async (req: Request, res: Response) => {
+  const user = req.user; // From auth middleware
+  if (!user) {
+    throw new ApiError({
+      status: 401,
+      message: "Authentication failed. User not found.",
+    });
+  }
 
-//     // Find the subscription plan
-//     const plan = await subscriptionPlan.findByPk(planId);
-//     if (!plan) {
-//       throw new ApiError({
-//         status: 404,
-//         message: "Subscription plan not found",
-//       });
-//     }
+  const { teacherSubjectId } = req.body;
 
-//     // Calculate amount to pay from the plan's price
-//     const amountToPay = plan.price;
+  const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId, {
+    include: ["gradeSubject"],
+  });
 
-//     // Create payment info (e.g., Khalti payment URL)
-//     const paymentDetail = await createKhaltiPaymentURL(plan, user);
+  if (!teacherSubject) {
+    throw new ApiError({
+      status: 404,
+      message: "TeacherSubject not found",
+    });
+  }
 
-//     // Save payment record in DB
-//     await Payment.create({
-//       amount: amountToPay,
-//       subscriptionPlanId: plan.id,
-//       userId: user.id,
-//       paymentMethod: PaymentMethod.KHALTI,
-//       status: PaymentStatus.PENDING,
-//       uid: paymentDetail.pidx, // unique payment id from Khalti or payment gateway
-//     });
+  try {
+    // Create subscription with default status PENDING and current dates
+    const subscription = await Subscription.create({
+      studentId: user.id,
+      teacherSubjectId: teacherSubject.id,
+      startDate: new Date(),
+      endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)), // example: 1 month
+      duration: 1, // 1 month duration
+      status: SubscriptionStatus.PENDING,
+    });
 
-//     // Respond with payment details for client to continue
-//     new ApiResponse({
-//       data: paymentDetail,
-//       message: "Subscription payment created successfully",
-//     }).send(res);
-//   } catch (error) {
-//     if (error instanceof ApiError) {
-//       return res.status(error.status).json({ message: error.message });
-//     }
-//     console.error(error);
-//     res.status(500).json({ message: "Failed to create subscription payment" });
-//   }
-// };
+    const price = teacherSubject.price ?? teacherSubject.gradeSubject?.price;
 
-// export default createSubscriptionPayment;
+    const payment = await Payment.create({
+      subscriptionId: subscription.id,
+      studentId: user.id,
+      price,
+      paymentMethod: PaymentMethod.KHALTI,
+      status: PaymentStatus.PROCESSING,
+      paymentDate: new Date(),
+    });
+
+    const khaltiPayment = await createKhaltiPaymentURL(payment);
+    await payment.update({
+      uid: khaltiPayment.pidx,
+    });
+
+    new ApiResponse({
+      data: khaltiPayment,
+      message: "Subscription payment created successfully",
+    }).send(res);
+  } catch (error) {
+    console.error("Error creating subscription payment:", error);
+    throw new ApiError({
+      status: 500,
+      message: "Failed to create subscription payment",
+    });
+  }
+};
+
+export default createSubscriptionPayment;
