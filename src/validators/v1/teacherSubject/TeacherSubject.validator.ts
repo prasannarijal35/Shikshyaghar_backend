@@ -1,80 +1,53 @@
 import { body, param } from "express-validator";
 
-// Create TeacherSubject Validator
-export const createTeacherSubjectValidator = () => [
+// Common Validators
+const teacherIdValidator = body("teacherId")
+  .exists({ checkFalsy: true })
+  .withMessage("teacherId is required")
+  .isInt({ gt: 0 })
+  .withMessage("teacherId must be a positive integer");
+
+const gradeSubjectIdValidator = body("gradeSubjectId")
+  .exists({ checkFalsy: true })
+  .withMessage("gradeSubjectId is required")
+  .isInt({ gt: 0 })
+  .withMessage("gradeSubjectId must be a positive integer");
+
+const priceValidator = body("price")
+  .optional()
+  .isFloat({ min: 0 })
+  .withMessage("price must be a positive number");
+
+// ID param validator (for get, update, delete)
+const idParamValidator = param("id")
+  .exists({ checkFalsy: true })
+  .withMessage("id parameter is required")
+  .isInt({ gt: 0 })
+  .withMessage("id must be a positive integer");
+
+// Create Validator
+export const createTeacherSubjectValidator = [
+  teacherIdValidator,
+  gradeSubjectIdValidator,
+  priceValidator,
+];
+
+// Update Validator (similar to create, but all fields optional except id param)
+export const updateTeacherSubjectValidator = [
+  idParamValidator,
   body("teacherId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("teacherId is required")
+    .optional()
     .isInt({ gt: 0 })
-    .withMessage("teacherId must be a positive integer")
-    .toInt()
-    .bail(),
-
-  body("subjectId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("subjectId is required")
+    .withMessage("teacherId must be a positive integer"),
+  body("gradeSubjectId")
+    .optional()
     .isInt({ gt: 0 })
-    .withMessage("subjectId must be a positive integer")
-    .toInt()
-    .bail(),
-
-  body("gradeId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("gradeId is required")
-    .isInt({ gt: 0 })
-    .withMessage("gradeId must be a positive integer")
-    .toInt()
-    .bail(),
+    .withMessage("gradeSubjectId must be a positive integer"),
+  priceValidator,
 ];
 
-// Update TeacherSubject Validator
-export const updateTeacherSubjectValidator = () => [
-  param("id")
-    .exists({ checkFalsy: true })
-    .withMessage("Assignment ID is required")
-    .isInt({ gt: 0 })
-    .withMessage("Assignment ID must be a positive integer")
-    .toInt()
-    .bail(),
+// Get by ID Validator
+export const getTeacherSubjectValidator = [idParamValidator];
 
-  body("teacherId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("teacherId is required")
-    .isInt({ gt: 0 })
-    .withMessage("teacherId must be a positive integer")
-    .toInt()
-    .bail(),
-
-  body("subjectId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("subjectId is required")
-    .isInt({ gt: 0 })
-    .withMessage("subjectId must be a positive integer")
-    .toInt()
-    .bail(),
-
-  body("gradeId")
-    .exists({ checkNull: true, checkFalsy: true })
-    .withMessage("gradeId is required")
-    .isInt({ gt: 0 })
-    .withMessage("gradeId must be a positive integer")
-    .toInt()
-    .bail(),
-];
-
-// Delete TeacherSubject Validator
-export const deleteTeacherSubjectValidator = () => [
-  param("id")
-    .exists({ checkFalsy: true })
-    .withMessage("Assignment ID is required")
-    .isInt({ gt: 0 })
-    .withMessage("Assignment ID must be a positive integer")
-    .toInt()
-    .bail(),
-];
-
-export default {
-  createTeacherSubjectValidator,
-  updateTeacherSubjectValidator,
-  deleteTeacherSubjectValidator,
-};
+// Delete Validator
+export const deleteTeacherSubjectValidator = [idParamValidator];

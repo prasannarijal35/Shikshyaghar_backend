@@ -1,140 +1,81 @@
-// import {
-//   Table,
-//   Column,
-//   Model,
-//   DataType,
-//   CreatedAt,
-//   UpdatedAt,
-//   ForeignKey,
-//   BelongsTo,
-// } from "sequelize-typescript";
-// import { Optional } from "sequelize";
+import {
+  Table,
+  Column,
+  Model,
+  DataType,
+  ForeignKey,
+  BelongsTo,
+  CreatedAt,
+  UpdatedAt,
+} from "sequelize-typescript";
+import { Optional } from "sequelize";
+import { User, TeacherSubject } from "@/models"; // Make sure Student = User with student role
 
-// import { User, Teacher, Subject, SubscriptionPlan, Payment } from "@/models";
-// import SubscriptionStatus from "@/enums/subscriptionStatus.enum";
-// import PaymentStatus from "@/enums/paymentStatus.enum";
+interface ISubscription {
+  id?: number;
+  studentId: number;
+  teacherSubjectId: number;
+  startDate: Date;
+  endDate: Date;
+  duration: number; // in days
+  status: "active" | "expired";
+  createdAt?: Date;
+  updatedAt?: Date;
+}
 
-// interface ISubscription {
-//   id?: number;
-//   studentId: number;
-//   teacherId: number;
-//   subjectId: number;
-//   subscriptionPlanId: number;
-//   paymentId: number;
-//   status: SubscriptionStatus;
-//   paymentStatus: PaymentStatus;
-//   startDate: Date;
-//   endDate: Date;
-//   createdAt?: Date;
-//   updatedAt?: Date;
-// }
+@Table({
+  tableName: "subscriptions",
+  timestamps: true,
+  underscored: true,
+})
+class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
+  @Column({
+    type: DataType.INTEGER,
+    autoIncrement: true,
+    primaryKey: true,
+  })
+  id!: number;
 
-// @Table({
-//   tableName: "subscriptions",
-//   timestamps: true,
-//   underscored: true,
-// })
-// class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
-//   @Column({
-//     type: DataType.BIGINT,
-//     autoIncrement: true,
-//     primaryKey: true,
-//   })
-//   id!: number;
+  @ForeignKey(() => User)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+  })
+  studentId!: number;
 
-//   @Column({
-//     type: DataType.ENUM,
-//     values: Object.values(SubscriptionStatus),
-//     defaultValue: SubscriptionStatus.PENDING,
-//     allowNull: false,
-//   })
-//   status!: SubscriptionStatus;
+  @BelongsTo(() => User)
+  student!: User;
 
-//   @Column({
-//     type: DataType.ENUM,
-//     values: Object.values(PaymentStatus),
-//     defaultValue: PaymentStatus.UNPAID,
-//     allowNull: false,
-//   })
-//   paymentStatus!: PaymentStatus;
+  @ForeignKey(() => TeacherSubject)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+  })
+  teacherSubjectId!: number;
 
-//   @Column({
-//     type: DataType.DATE,
-//     allowNull: false,
-//   })
-//   startDate!: Date;
+  @BelongsTo(() => TeacherSubject)
+  teacherSubject!: TeacherSubject;
 
-//   @Column({
-//     type: DataType.DATE,
-//     allowNull: false,
-//   })
-//   endDate!: Date;
+  @Column(DataType.DATE)
+  startDate!: Date;
 
-//   @CreatedAt
-//   createdAt!: Date;
+  @Column(DataType.DATE)
+  endDate!: Date;
 
-//   @UpdatedAt
-//   updatedAt!: Date;
+  @Column(DataType.INTEGER) // in days
+  duration!: number;
 
-//   @ForeignKey(() => User)
-//   @Column({
-//     type: DataType.BIGINT,
-//     allowNull: false,
-//     onDelete: "CASCADE",
-//     onUpdate: "CASCADE",
-//   })
-//   studentId!: number;
+  @Column({
+    type: DataType.ENUM("active", "expired"),
+    defaultValue: "active",
+  })
+  status!: "active" | "expired";
 
-//   @BelongsTo(() => User)
-//   student!: User;
+  @CreatedAt
+  createdAt!: Date;
 
-//   @ForeignKey(() => Teacher)
-//   @Column({
-//     type: DataType.BIGINT,
-//     allowNull: false,
-//     onDelete: "CASCADE",
-//     onUpdate: "CASCADE",
-//   })
-//   teacherId!: number;
+  @UpdatedAt
+  updatedAt!: Date;
+}
 
-//   @BelongsTo(() => Teacher)
-//   teacher!: Teacher;
-
-//   @ForeignKey(() => Subject)
-//   @Column({
-//     type: DataType.BIGINT,
-//     allowNull: false,
-//     onDelete: "CASCADE",
-//     onUpdate: "CASCADE",
-//   })
-//   subjectId!: number;
-
-//   @BelongsTo(() => Subject)
-//   subject!: Subject;
-
-//   @ForeignKey(() => SubscriptionPlan)
-//   @Column({
-//     type: DataType.BIGINT,
-//     allowNull: false,
-//     onDelete: "CASCADE",
-//     onUpdate: "CASCADE",
-//   })
-//   subscriptionPlanId!: number;
-
-//   @BelongsTo(() => SubscriptionPlan)
-//   subscriptionPlan!: SubscriptionPlan;
-
-//   @ForeignKey(() => Payment)
-//   @Column({
-//     type: DataType.BIGINT,
-//     allowNull: false,
-//     onDelete: "CASCADE",
-//     onUpdate: "CASCADE",
-//   })
-//   paymentId!: number;
-
-//   @BelongsTo(() => Payment)
-//   payment!: Payment;
-// }
-
-// export default Subscription;
+export default Subscription;

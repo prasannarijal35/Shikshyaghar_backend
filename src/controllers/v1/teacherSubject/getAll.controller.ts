@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
-import TeacherSubject from "@/models/TeacherSubject.model";
+import { TeacherSubject } from "@/models";
 import { ApiResponse } from "@/utils";
 
+// GET /teacher-assignments
 const get = async (_req: Request, res: Response) => {
   try {
     const assignments = await TeacherSubject.findAll({
       order: [["createdAt", "DESC"]],
+      include: ["teacher", "gradeSubject"], // optional: include related models
     });
 
     return new ApiResponse({

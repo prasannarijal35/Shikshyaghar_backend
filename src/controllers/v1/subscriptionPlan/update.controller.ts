@@ -1,56 +1,48 @@
 import { Request, Response } from "express";
+import { Subscription } from "@/models";
 
-import { subscriptionPlan } from "@/models/subscriptions";
-import ApiResponse from "@/utils/apiResponse";
-import ApiError from "@/utils/apiError";
-
-const update = async (req: Request, res: Response) => {
+export const updateSubscription = async (req: Request, res: Response) => {
   try {
-    const id = Number(req.params.id);
-    const { name, description, durationInDays, price, status } = req.body;
+    const { id } = req.params; // subscription ID to update
+    const { startDate, duration, status } = req.body;
 
-    if (!id || isNaN(id) || id <= 0) {
-      throw new ApiError({
-        status: 400,
-        message: "Valid subscription plan ID is required.",
-      });
+    // Find existing subscription
+    const subscription = await Subscription.findByPk(id);
+    if (!subscription) {
+      return res.status(404).json({ message: "Subscription not found" });
     }
 
-    if (!name || !durationInDays || !price) {
-      throw new ApiError({
-        status: 400,
-        message: "Name, durationInDays, and price are required.",
-      });
+    // Update fields if provided
+    if (startDate) {
+      subscription.startDate = new Date(startDate);
+    }
+    if (duration) {
+      subscription.duration = Number(duration);
+    }
+    if (status) {
+      if (status !== "active" && status !== "expired") {
+        return res.status(400).json({ message: "Invalid status value" });
+      }
+      subscription.status = status;
     }
 
-    const plan = await subscriptionPlan.findByPk(id);
-    if (!plan) {
-      throw new ApiError({
-        status: 404,
-        message: "Subscription plan not found.",
-      });
+    // Recalculate endDate if startDate or duration changed
+    if (startDate || duration) {
+      const start = subscription.startDate;
+      const dur = subscription.duration;
+      const end = new Date(start);
+      end.setDate(start.getDate() + dur);
+      subscription.endDate = end;
     }
 
-    await plan.update({
-      name,
-      description,
-      durationInDays,
-      price,
-      status: status || plan.status,
+    await subscription.save();
+
+    return res.status(200).json({
+      message: "Subscription updated successfully",
+      subscription,
     });
-
-    new ApiResponse({
-      status: 200,
-      message: "Subscription plan updated successfully",
-      data: plan,
-    }).send(res);
   } catch (error) {
-    if (error instanceof ApiError) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error(error);
-    res.status(500).json({ message: "Internal server error" });
+    console.error("Update subscription error:", error);
+    return res.status(500).json({ message: "Server error", error });
   }
 };
-
-export default update;

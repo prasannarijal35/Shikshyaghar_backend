@@ -1,40 +1,35 @@
 import { Request, Response } from "express";
+import { Subscription } from "@/models";
 
-import { subscriptionPlan } from "@/models/subscriptions";
-import ApiResponse from "@/utils/apiResponse";
-import ApiError from "@/utils/apiError";
-
-const create = async (req: Request, res: Response) => {
+export const createSubscription = async (req: Request, res: Response) => {
   try {
-    const { name, description, durationInDays, price, status } = req.body;
+    const { studentId, teacherSubjectId, startDate, duration } = req.body;
 
-    if (!name || !durationInDays || !price) {
-      throw new ApiError({
-        status: 400,
-        message: "Name, durationInDays, and price are required.",
-      });
+    // Basic validation
+    if (!studentId || !teacherSubjectId || !startDate || !duration) {
+      return res.status(400).json({ message: "Missing required fields" });
     }
 
-    const plan = await subscriptionPlan.create({
-      name,
-      description,
-      durationInDays,
-      price,
-      status: status || "active",
+    // Calculate endDate based on startDate + duration (days)
+    const start = new Date(startDate);
+    const end = new Date(start);
+    end.setDate(start.getDate() + Number(duration));
+
+    const subscription = await Subscription.create({
+      studentId,
+      teacherSubjectId,
+      startDate: start,
+      endDate: end,
+      duration,
+      status: "active",
     });
 
-    return new ApiResponse({
-      status: 201,
-      message: "Subscription plan created successfully",
-      data: plan,
-    }).send(res);
+    return res.status(201).json({
+      message: "Subscription created successfully",
+      subscription,
+    });
   } catch (error) {
-    if (error instanceof ApiError) {
-      return res.status(error.status).json({ message: error.message });
-    }
-    console.error(error);
-    return res.status(500).json({ message: "Internal server error" });
+    console.error("Create subscription error:", error);
+    return res.status(500).json({ message: "Server error", error });
   }
 };
-
-export default create;

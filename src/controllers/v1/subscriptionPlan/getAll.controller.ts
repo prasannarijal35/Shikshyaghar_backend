@@ -1,11 +1,12 @@
 import { Request, Response } from "express";
-import { subscriptionPlan } from "@/models/subscriptions";
+
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
+import { Subscription } from "@/models";
 
 const getAll = async (req: Request, res: Response) => {
   try {
-    const plans = await subscriptionPlan.findAll();
+    const plans = await Subscription.findAll();
 
     new ApiResponse({
       status: 200,

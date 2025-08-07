@@ -18,6 +18,8 @@ interface IGrade {
   updatedAt?: Date;
 }
 
+const ALLOWED_GRADE_NAMES = ["8", "9", "10", "11", "12"];
+
 @Table({
   timestamps: true,
   underscored: true,
@@ -33,6 +35,12 @@ class Grade extends Model<IGrade, Optional<IGrade, "id">> {
   @Column({
     type: DataType.STRING,
     allowNull: false,
+    validate: {
+      isIn: {
+        args: [ALLOWED_GRADE_NAMES],
+        msg: `Grade name must be one of ${ALLOWED_GRADE_NAMES.join(", ")}`,
+      },
+    },
   })
   name!: string;
 

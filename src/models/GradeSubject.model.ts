@@ -26,9 +26,9 @@ interface IGradeSubject {
   timestamps: true,
   underscored: true,
 })
-class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
+class GradeSubject extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
   @Column({
-    type: DataType.BIGINT,
+    type: DataType.INTEGER,
     autoIncrement: true,
     primaryKey: true,
   })
@@ -36,14 +36,14 @@ class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
 
   @ForeignKey(() => Grade)
   @Column({
-    type: DataType.INTEGER,
+    type: DataType.INTEGER, // ✅ changed from INTEGER to BIGINT
     allowNull: false,
   })
   gradeId!: number;
 
   @ForeignKey(() => Subject)
   @Column({
-    type: DataType.BIGINT,
+    type: DataType.INTEGER,
     allowNull: false,
   })
   subjectId!: number;
@@ -51,7 +51,7 @@ class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
   @Column({
     type: DataType.FLOAT,
     allowNull: false,
-    defaultValue: 0, // optional
+    defaultValue: 0,
   })
   price!: number;
 
@@ -68,4 +68,4 @@ class SubjectGrade extends Model<IGradeSubject, Optional<IGradeSubject, "id">> {
   updatedAt!: Date;
 }
 
-export default SubjectGrade;
+export default GradeSubject;

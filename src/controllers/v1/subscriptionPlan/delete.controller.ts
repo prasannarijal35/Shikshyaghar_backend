@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { subscriptionPlan } from "@/models/subscriptions";
+import { Subscription } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 
@@ -14,7 +14,7 @@ const remove = async (req: Request, res: Response) => {
       });
     }
 
-    const plan = await subscriptionPlan.findByPk(id);
+    const plan = await Subscription.findByPk(id);
 
     if (!plan) {
       throw new ApiError({

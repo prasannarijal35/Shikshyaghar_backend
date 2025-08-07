@@ -1,62 +1,42 @@
 import { Request, Response } from "express";
-import TeacherSubject from "@/models/TeacherSubject.model";
-import { ApiResponse } from "@/utils";
-import { Op } from "sequelize";
+import { TeacherSubject } from "@/models";
 
-const update = async (req: Request, res: Response) => {
+const updateTeacherSubject = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
-    const { teacherId, subjectId } = req.body;
+    const { id } = req.params; // assignment id from URL param
+    const { price } = req.body;
 
-    if (!teacherId || !subjectId) {
-      return new ApiResponse({
-        status: 400,
-        message: "teacherId and subjectId are required.",
-      }).send(res);
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "Assignment id is required in params",
+      });
     }
 
     const assignment = await TeacherSubject.findByPk(id);
-
     if (!assignment) {
-      return new ApiResponse({
-        status: 404,
-        message: "Teacher-subject assignment not found.",
-      }).send(res);
+      return res.status(404).json({
+        success: false,
+        message: `Teacher assignment with id ${id} not found`,
+      });
     }
 
-    const duplicate = await TeacherSubject.findOne({
-      where: {
-        teacherId,
-        subjectId,
-        id: { [Op.ne]: id },
-      },
-    });
+    if (price !== undefined) assignment.price = price;
 
-    if (duplicate) {
-      return new ApiResponse({
-        status: 409,
-        message:
-          "Another assignment with same teacherId and subjectId already exists.",
-      }).send(res);
-    }
-
-    assignment.teacherId = teacherId;
-    assignment.subjectId = subjectId;
     await assignment.save();
 
-    return new ApiResponse({
-      status: 200,
-      message: "Teacher-subject assignment updated successfully.",
+    return res.status(200).json({
+      success: true,
+      message: "Teacher assignment updated successfully",
       data: assignment,
-    }).send(res);
+    });
   } catch (error) {
-    return new ApiResponse({
-      status: 500,
-      message: "Failed to update assignment.",
-      data: null,
-      errors: [(error as Error).message],
-    }).send(res);
+    console.error("Error updating teacher assignment:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: (error as Error).message,
+    });
   }
 };
-
-export default update;
+export default updateTeacherSubject;

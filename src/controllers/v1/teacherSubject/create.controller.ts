@@ -1,44 +1,59 @@
 import { Request, Response } from "express";
-import TeacherSubject from "@/models/TeacherSubject.model";
-import { ApiResponse } from "@/utils";
+import { TeacherSubject } from "@/models";
 
-const create = async (req: Request, res: Response) => {
+interface GradeSubjectInput {
+  gradeSubjectId: number;
+  price?: number;
+}
+
+const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
   try {
-    const { teacherId, subjectId } = req.body;
+    const { teacherId, assignments } = req.body as {
+      teacherId: number;
+      assignments: GradeSubjectInput[];
+    };
 
-    if (!teacherId || !subjectId) {
-      return new ApiResponse({
-        status: 400,
-        message: "teacherId and subjectId are required.",
-      }).send(res);
+    if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "teacherId and assignments are required",
+      });
     }
 
-    const exists = await TeacherSubject.findOne({
-      where: { teacherId, subjectId },
+    // ❌ Check if this teacher has already assigned any subjects
+    const existingAssignments = await TeacherSubject.findOne({
+      where: { teacherId },
     });
 
-    if (exists) {
-      return new ApiResponse({
-        status: 409,
-        message: "This teacher-subject assignment already exists.",
-      }).send(res);
+    if (existingAssignments) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "This teacher has already assigned subjects. Use the update API instead.",
+      });
     }
 
-    const assignment = await TeacherSubject.create({ teacherId, subjectId });
+    // ✅ If not assigned yet, allow bulk assignment
+    const newAssignments = assignments.map((a) => ({
+      teacherId,
+      gradeSubjectId: a.gradeSubjectId,
+      price: a.price,
+    }));
 
-    return new ApiResponse({
-      status: 201,
-      message: "Teacher assigned to subject successfully.",
-      data: assignment,
-    }).send(res);
+    const created = await TeacherSubject.bulkCreate(newAssignments);
+
+    return res.status(201).json({
+      success: true,
+      message: "Subjects assigned to teacher successfully.",
+      data: created,
+    });
   } catch (error) {
-    return new ApiResponse({
-      status: 500,
-      message: "Failed to create teacher-subject assignment.",
-      data: null,
-      errors: [(error as Error).message],
-    }).send(res);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+      error: (error as Error).message,
+    });
   }
 };
 
-export default create;
+export default createMultipleTeacherSubjects;
