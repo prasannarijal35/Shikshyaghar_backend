@@ -18,7 +18,6 @@ const createTeacherController = async (
       address,
       bio,
       experience,
-      rate,
       availability,
     } = req.body;
 

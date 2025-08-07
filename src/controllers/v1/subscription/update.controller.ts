@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { Subscription } from "@/models";
 
-export const updateSubscription = async (req: Request, res: Response) => {
+const updateSubscription = async (req: Request, res: Response) => {
   try {
     const { id } = req.params; // subscription ID to update
     const { startDate, duration, status } = req.body;
@@ -46,3 +46,4 @@ export const updateSubscription = async (req: Request, res: Response) => {
     return res.status(500).json({ message: "Server error", error });
   }
 };
+export default updateSubscription;

@@ -20,7 +20,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // ❌ Check if this teacher has already assigned any subjects
     const existingAssignments = await TeacherSubject.findOne({
       where: { teacherId },
     });
@@ -33,7 +32,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // ✅ If not assigned yet, allow bulk assignment
     const newAssignments = assignments.map((a) => ({
       teacherId,
       gradeSubjectId: a.gradeSubjectId,

@@ -1,61 +1,68 @@
-// import axios from "axios";
-// import { subscriptionPlan, User } from "@/models/subscriptions/subscriptionPlan.model";
+import {
+  Payment,
+  Subscription,
+  TeacherSubject,
+  Subject,
+  Grade,
+} from "@/models";
+import GradeSubject from "@/models/GradeSubject.model";
 
-// export const createKhaltiSubscriptionPaymentURL = async (plan: subscriptionPlan, user: User) => {
-//   const amountToPay = plan.price;
+import axios from "axios";
 
-//   const payload = {
-//     return_url: "http://localhost:8080/api/v1/subscriptions/payment/verify/khalti",
-//     website_url: "http://localhost:8080",
-//     amount: Math.round(amountToPay * 100), // Khalti needs paisa
-//     purchase_order_id: plan.id,
-//     purchase_order_name: plan.name,
-//     product_details: [
-//       {
-//         identity: plan.id,
-//         name: plan.name,
-//         total_price: Math.round(amountToPay * 100),
-//         quantity: 1,
-//         unit_price: Math.round(amountToPay * 100),
-//       },
-//     ],
-//   };
+const createKhaltiPaymentURL = async (payment: Payment) => {
+  const subscription = await Subscription.findByPk(payment.subscriptionId, {
+    include: [
+      {
+        model: TeacherSubject,
+        include: [
+          {
+            model: GradeSubject,
+            include: [Subject, Grade],
+          },
+        ],
+      },
+    ],
+  });
 
-//   try {
-//     const response = await axios.post(
-//       "https://khalti.com/api/v2/epayment/initiate/",
-//       payload,
-//       {
-//         headers: {
-//           Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
-//           "Content-Type": "application/json",
-//         },
-//       }
-//     );
-//     return response.data;
-//   } catch (error) {
-//     console.error("Failed to initiate Khalti subscription payment", error);
-//     throw error;
-//   }
-// };
+  if (!subscription) {
+    throw new Error("Subscription not found");
+  }
 
-// export const verifyKhaltiSubscriptionPayment = async (token: string) => {
-//   try {
-//     const response = await axios.post(
-//       `https://khalti.com/api/v2/epayment/lookup/`,
-//       {
-//         pidx: token,
-//       },
-//       {
-//         headers: {
-//           Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
-//           "Content-Type": "application/json",
-//         },
-//       }
-//     );
-//     return response.data;
-//   } catch (error) {
-//     console.error("Failed to verify Khalti subscription payment", error);
-//     throw error;
-//   }
-// };
+  const teacherSubject = subscription.teacherSubject;
+  const gradeSubject = teacherSubject.gradeSubject;
+  const subject = gradeSubject.subject;
+
+  const amount =
+    payment.price || teacherSubject.price || gradeSubject.price || 0;
+
+  const payload = {
+    return_url: "http://localhost:8080/api/v1/payments/verify/khalti",
+    website_url: "http://localhost:8080",
+    amount: amount * 100,
+    purchase_order_id: `PAY-${payment.id}`,
+    purchase_order_name: subject.name,
+    product_details: [
+      {
+        identity: teacherSubject.id.toString(),
+        name: subject.name,
+        total_price: amount * 100,
+        quantity: 1,
+        unit_price: amount * 100,
+      },
+    ],
+  };
+
+  const response = await axios.post(
+    "https://khalti.com/api/v2/epayment/initiate/",
+    payload,
+    {
+      headers: {
+        Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
+      },
+    }
+  );
+
+  return response.data;
+};
+
+export default createKhaltiPaymentURL;

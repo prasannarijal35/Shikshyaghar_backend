@@ -9,7 +9,8 @@ import {
   UpdatedAt,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
-import { User, TeacherSubject } from "@/models"; // Make sure Student = User with student role
+import { User, TeacherSubject } from "@/models";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
 
 interface ISubscription {
   id?: number;
@@ -17,8 +18,8 @@ interface ISubscription {
   teacherSubjectId: number;
   startDate: Date;
   endDate: Date;
-  duration: number; // in days
-  status: "active" | "expired";
+  duration: number;
+  status: SubscriptionStatus;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -62,14 +63,15 @@ class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
   @Column(DataType.DATE)
   endDate!: Date;
 
-  @Column(DataType.INTEGER) // in days
+  @Column(DataType.INTEGER)
   duration!: number;
 
   @Column({
-    type: DataType.ENUM("active", "expired"),
-    defaultValue: "active",
+    type: DataType.ENUM(...Object.values(SubscriptionStatus)),
+    allowNull: false,
+    defaultValue: SubscriptionStatus.ACTIVE,
   })
-  status!: "active" | "expired";
+  status!: SubscriptionStatus;
 
   @CreatedAt
   createdAt!: Date;

@@ -11,7 +11,7 @@ import {
   UpdatedAt,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
-import User from "./user.model";
+import User from "./User.model";
 
 interface ITeacher {
   id?: number;
