@@ -1,69 +1,111 @@
+import { createKhaltiPaymentURL } from "@/utils";
 import { Request, Response } from "express";
-import { Subscription, Payment, TeacherSubject, User } from "@/models";
-import { ApiError, ApiResponse, createKhaltiPaymentURL } from "@/utils";
+import {
+  GradeSubject,
+  Payment,
+  Subscription,
+  TeacherSubject,
+  User,
+} from "@/models";
 import { PaymentMethod, PaymentStatus } from "@/enums";
 import SubscriptionStatus from "@/enums/subscriptionStatus";
+import { v4 as uuidv4 } from "uuid";
 
-const createSubscriptionPayment = async (req: Request, res: Response) => {
-  const user = req.user; // From auth middleware
-  if (!user) {
-    throw new ApiError({
-      status: 401,
-      message: "Authentication failed. User not found.",
-    });
-  }
+interface CreatePaymentRequestBody {
+  teacherSubjectId: number;
+  studentId: number;
+  duration: number;
+}
 
-  const { teacherSubjectId } = req.body;
+const createPayment = async (req: Request, res: Response) => {
+  const { studentId, teacherSubjectId, duration }: CreatePaymentRequestBody =
+    req.body;
 
-  const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId, {
-    include: ["gradeSubject"],
-  });
-
-  if (!teacherSubject) {
-    throw new ApiError({
-      status: 404,
-      message: "TeacherSubject not found",
+  if (!studentId || !teacherSubjectId || !duration) {
+    return res.status(400).json({
+      error:
+        "Missing required fields: studentId, teacherSubjectId, or duration.",
     });
   }
 
   try {
-    // Create subscription with default status PENDING and current dates
-    const subscription = await Subscription.create({
-      studentId: user.id,
-      teacherSubjectId: teacherSubject.id,
-      startDate: new Date(),
-      endDate: new Date(new Date().setMonth(new Date().getMonth() + 1)), // example: 1 month
-      duration: 1, // 1 month duration
-      status: SubscriptionStatus.PENDING,
-    });
+    const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId);
+    if (!teacherSubject) {
+      return res.status(404).json({ error: "Teacher subject not found." });
+    }
 
-    const price = teacherSubject.price ?? teacherSubject.gradeSubject?.price;
+    const student = await User.findByPk(studentId);
+    if (!student) {
+      return res.status(404).json({ error: "Student not found." });
+    }
 
-    const payment = await Payment.create({
-      subscriptionId: subscription.id,
-      studentId: user.id,
-      price,
-      paymentMethod: PaymentMethod.KHALTI,
-      status: PaymentStatus.PROCESSING,
-      paymentDate: new Date(),
-    });
+    let pricePerMonth: number;
+    if (teacherSubject.price) {
+      pricePerMonth = teacherSubject.price;
+    } else {
+      const gradeSubject = await GradeSubject.findByPk(
+        teacherSubject.gradeSubjectId
+      );
+      if (!gradeSubject) {
+        return res
+          .status(404)
+          .json({ error: "Grade subject price not found." });
+      }
+      pricePerMonth = gradeSubject.price;
+    }
+    const totalAmount = pricePerMonth * duration;
 
-    const khaltiPayment = await createKhaltiPaymentURL(payment);
-    await payment.update({
-      uid: khaltiPayment.pidx,
-    });
+    const transaction = await Payment.sequelize!.transaction();
 
-    new ApiResponse({
-      data: khaltiPayment,
-      message: "Subscription payment created successfully",
-    }).send(res);
+    try {
+      const subscription = await Subscription.create(
+        {
+          studentId,
+          teacherSubjectId,
+          duration,
+          status: SubscriptionStatus.PENDING,
+        },
+        { transaction }
+      );
+
+      const payment = await Payment.create(
+        {
+          amount: totalAmount,
+          price: pricePerMonth,
+          subscriptionId: subscription.id,
+          payerId: studentId,
+          paymentMethod: PaymentMethod.KHALTI,
+          status: PaymentStatus.PROCESSING,
+          uId: uuidv4(),
+          paymentDate: new Date(),
+        },
+        { transaction }
+      );
+
+      const khaltiResponse = await createKhaltiPaymentURL(payment, {
+        name: student.fullName,
+        email: student.email,
+      });
+
+      if (khaltiResponse.payment_url) {
+        await transaction.commit();
+        return res
+          .status(200)
+          .json({ redirectUrl: khaltiResponse.payment_url });
+      } else {
+        await transaction.rollback();
+        return res
+          .status(500)
+          .json({ error: "Failed to create Khalti payment URL." });
+      }
+    } catch (error) {
+      await transaction.rollback();
+      throw error;
+    }
   } catch (error) {
-    console.error("Error creating subscription payment:", error);
-    throw new ApiError({
-      status: 500,
-      message: "Failed to create subscription payment",
-    });
+    console.error("Error creating payment:", error);
+    return res.status(500).json({ error: "Internal server error." });
   }
 };
 
-export default createSubscriptionPayment;
+export default createPayment;

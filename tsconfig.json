@@ -29,12 +29,13 @@
     "skipLibCheck": true /* Skip type checking all .d.ts files. */
   },
   "include": [
-    "*",
-    "src/app.ts",
-    "src/server.ts",
-    "src/**/*.ts",
-    "src/**/*.json",
-    ".env"
-  ],
+  "*",
+  "src/app.ts",
+  "src/server.ts",
+  "src/**/*.ts",
+  "src/**/*.json",
+  ".env",
+  "src/@types"
+],
   "exclude": ["node_modules", "./build", "src/http", "src/logs"]
 }

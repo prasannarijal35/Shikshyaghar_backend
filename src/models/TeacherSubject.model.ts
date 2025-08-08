@@ -68,8 +68,8 @@ class TeacherSubject extends Model<
   gradeSubject!: GradeSubject;
 
   @Column({
-    type: DataType.DECIMAL(10, 2),
-    allowNull: true,
+    type: DataType.FLOAT,
+    defaultValue: 0,
   })
   price?: number;
 

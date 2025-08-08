@@ -7,6 +7,8 @@ import {
   BelongsTo,
   CreatedAt,
   UpdatedAt,
+  BeforeCreate,
+  BeforeUpdate,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import { User, TeacherSubject } from "@/models";
@@ -16,10 +18,10 @@ interface ISubscription {
   id?: number;
   studentId: number;
   teacherSubjectId: number;
-  startDate: Date;
-  endDate: Date;
-  duration: number;
-  status: SubscriptionStatus;
+  startDate?: Date; // now optional
+  endDate?: Date;
+  duration: number; // Number of months
+  status?: SubscriptionStatus;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -29,7 +31,10 @@ interface ISubscription {
   timestamps: true,
   underscored: true,
 })
-class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
+class Subscription extends Model<
+  ISubscription,
+  Optional<ISubscription, "id" | "startDate" | "endDate" | "status">
+> {
   @Column({
     type: DataType.INTEGER,
     autoIncrement: true,
@@ -57,13 +62,22 @@ class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
   @BelongsTo(() => TeacherSubject)
   teacherSubject!: TeacherSubject;
 
-  @Column(DataType.DATE)
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
   startDate!: Date;
 
-  @Column(DataType.DATE)
+  @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
   endDate!: Date;
 
-  @Column(DataType.INTEGER)
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+  })
   duration!: number;
 
   @Column({
@@ -78,6 +92,21 @@ class Subscription extends Model<ISubscription, Optional<ISubscription, "id">> {
 
   @UpdatedAt
   updatedAt!: Date;
+
+  // Automatically set startDate and endDate
+  @BeforeCreate
+  @BeforeUpdate
+  static setDates(instance: Subscription) {
+    if (!instance.startDate) {
+      instance.startDate = new Date();
+    }
+
+    if (instance.startDate && instance.duration) {
+      const end = new Date(instance.startDate);
+      end.setMonth(end.getMonth() + instance.duration);
+      instance.endDate = end;
+    }
+  }
 }
 
 export default Subscription;

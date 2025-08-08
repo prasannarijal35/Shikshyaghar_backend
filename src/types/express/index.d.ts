@@ -1,3 +1,4 @@
+// src/@types/express/index.d.ts
 import { User } from "@/models";
 
 declare global {

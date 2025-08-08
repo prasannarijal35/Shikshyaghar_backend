@@ -6,7 +6,7 @@ const checkRole = (role: Role) => {
   return (req: Request, res: Response, next: NextFunction) => {
     const user = req.user;
 
-    if (user!.role !== role) {
+    if (!user || user.role !== role) {
       throw new ApiError({
         status: 403,
         message: "Forbidden",

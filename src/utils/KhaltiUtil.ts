@@ -9,7 +9,10 @@ import GradeSubject from "@/models/GradeSubject.model";
 
 import axios from "axios";
 
-const createKhaltiPaymentURL = async (payment: Payment) => {
+const createKhaltiPaymentURL = async (
+  payment: Payment,
+  customer?: { name: string; email: string }
+) => {
   const subscription = await Subscription.findByPk(payment.subscriptionId, {
     include: [
       {
@@ -32,12 +35,11 @@ const createKhaltiPaymentURL = async (payment: Payment) => {
   const gradeSubject = teacherSubject.gradeSubject;
   const subject = gradeSubject.subject;
 
-  const amount =
-    payment.price || teacherSubject.price || gradeSubject.price || 0;
+  const amount = payment.amount;
 
   const payload = {
-    return_url: "http://localhost:8080/api/v1/payments/verify/khalti",
-    website_url: "http://localhost:8080",
+    return_url: `${process.env.BACKEND_URL}/api/v1/orders/payment/verify/khalti`,
+    website_url: process.env.FRONTEND_URL,
     amount: amount * 100,
     purchase_order_id: `PAY-${payment.id}`,
     purchase_order_name: subject.name,
@@ -50,19 +52,31 @@ const createKhaltiPaymentURL = async (payment: Payment) => {
         unit_price: amount * 100,
       },
     ],
+    customer_info: customer
+      ? {
+          name: customer.name,
+          email: customer.email,
+        }
+      : undefined,
   };
 
-  const response = await axios.post(
-    "https://khalti.com/api/v2/epayment/initiate/",
-    payload,
-    {
-      headers: {
-        Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
-      },
-    }
-  );
+  try {
+    const response = await axios.post(
+      "https://khalti.com/api/v2/epayment/initiate/",
+      payload,
+      {
+        headers: {
+          Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`,
+          "Content-Type": "application/json",
+        },
+      }
+    );
 
-  return response.data;
+    return response.data;
+  } catch (error) {
+    console.error("Khalti payment URL creation failed:", error);
+    throw new Error("Failed to create Khalti payment URL");
+  }
 };
 
 export default createKhaltiPaymentURL;
