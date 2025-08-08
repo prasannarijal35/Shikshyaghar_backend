@@ -9,7 +9,7 @@ const removeBearer = (token: string) => {
 };
 
 const authMiddleware = async (
-  req: Request & { user?: User }, // Extend req type to include user
+  req: Request,
   res: Response,
   next: NextFunction
 ) => {
@@ -53,11 +53,9 @@ const authMiddleware = async (
 
     next();
   } catch (error) {
-    // You can log error if needed here
-    throw new ApiError({
-      status: 401,
-      message: "Unauthorized",
-    });
+    // Log the error if needed
+    console.error("Auth error:", error);
+    return res.status(401).json({ message: "Unauthorized" });
   }
 };
 

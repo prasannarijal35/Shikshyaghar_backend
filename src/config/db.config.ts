@@ -20,8 +20,8 @@ export const connectDB = async () => {
   try {
     await sequelize.authenticate();
     await sequelize.sync({
-      // force: true,
-      force: false, // Drop all tables and recreate them.
+      force: true,
+      // force: false, // Drop all tables and recreate them.
       alter: true, // Alter tables to fit models.
     });
     console.log("Database connected successfully.");

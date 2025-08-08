@@ -8,49 +8,57 @@ const verifyKhalti = async (req: Request, res: Response) => {
   const { pidx } = req.query;
 
   if (!pidx || typeof pidx !== "string") {
-    return res.redirect("http://localhost:3000/payment-failed");
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/payment-failed?error=invalid_pidx`
+    );
   }
 
   try {
     const payment = await Payment.findOne({
-      where: { uid: pidx },
+      where: { uId: pidx },
       include: [Subscription],
     });
 
     if (!payment || !payment.subscription) {
-      return res.redirect("http://localhost:3000/payment-failed");
+      return res.redirect(
+        `${process.env.FRONTEND_URL}/payment-failed?error=payment_not_found`
+      );
     }
 
-    const subscription = payment.subscription;
+    const khaltiResponse = await createKhaltiPaymentURL(payment);
 
-    const user = await User.findByPk(subscription.studentId);
-    if (!user) {
-      return res.redirect("http://localhost:3000/payment-failed");
-    }
-
-    const paymentDetail = await createKhaltiPaymentURL(payment);
-
-    if (paymentDetail.status === "Completed") {
+    // Verify the payment status from Khalti and the amount
+    if (
+      khaltiResponse.status === PaymentStatus.PAID &&
+      khaltiResponse.total_amount === payment.amount
+    ) {
+      // Payment is valid and the amount matches
       await payment.update({
         status: PaymentStatus.PAID,
-        paymentDate: new Date(),
+        verifiedAt: new Date(),
       });
 
-      await subscription.update({
+      await payment.subscription.update({
         status: SubscriptionStatus.ACTIVE,
       });
 
-      return res.redirect("http://localhost:3000/payment-success");
+      return res.redirect(`${process.env.FRONTEND_URL}/payment-success`);
     } else {
+      // Payment failed or amount mismatch
       await payment.update({
         status: PaymentStatus.UNPAID,
       });
 
-      return res.redirect("http://localhost:3000/payment-failed");
+      return res.redirect(
+        `${process.env.FRONTEND_URL}/payment-failed?error=verification_failed`
+      );
     }
-  } catch (error) {
-    console.error("Error verifying Khalti payment:", error);
-    return res.redirect("http://localhost:3000/payment-failed");
+  } catch (status) {
+    status === PaymentStatus.FAILED;
+
+    return res.redirect(
+      `${process.env.FRONTEND_URL}/payment-failed?error=internal_server_error`
+    );
   }
 };
 

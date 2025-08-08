@@ -1,49 +1,33 @@
 import { Request, Response } from "express";
 import { Subscription } from "@/models";
+import { ApiResponse, ApiError } from "@/utils";
 
-const updateSubscription = async (req: Request, res: Response) => {
+const createSubscription = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params; // subscription ID to update
-    const { startDate, duration, status } = req.body;
+    const student = req.user;
+    const { teacherSubjectId, duration } = req.body;
 
-    // Find existing subscription
-    const subscription = await Subscription.findByPk(id);
-    if (!subscription) {
-      return res.status(404).json({ message: "Subscription not found" });
+    if (!student || !teacherSubjectId || !duration) {
+      throw new ApiError({ status: 400, message: "Missing required fields" });
     }
-
-    // Update fields if provided
-    if (startDate) {
-      subscription.startDate = new Date(startDate);
-    }
-    if (duration) {
-      subscription.duration = Number(duration);
-    }
-    if (status) {
-      if (status !== "active" && status !== "expired") {
-        return res.status(400).json({ message: "Invalid status value" });
-      }
-      subscription.status = status;
-    }
-
-    // Recalculate endDate if startDate or duration changed
-    if (startDate || duration) {
-      const start = subscription.startDate;
-      const dur = subscription.duration;
-      const end = new Date(start);
-      end.setDate(start.getDate() + dur);
-      subscription.endDate = end;
-    }
-
-    await subscription.save();
-
-    return res.status(200).json({
-      message: "Subscription updated successfully",
-      subscription,
+    const subscription = await Subscription.create({
+      studentId: student.id,
+      teacherSubjectId,
+      duration,
     });
+
+    new ApiResponse({
+      status: 201,
+      data: subscription,
+      message: "Subscription created successfully",
+    }).send(res);
   } catch (error) {
-    console.error("Update subscription error:", error);
-    return res.status(500).json({ message: "Server error", error });
+    console.error("Create Subscription Error:", error);
+    throw new ApiError({
+      status: 500,
+      message: "Failed to create subscription",
+    });
   }
 };
-export default updateSubscription;
+
+export default createSubscription;

@@ -8,20 +8,20 @@ import {
   CreatedAt,
   UpdatedAt,
 } from "sequelize-typescript";
-import { Optional } from "sequelize";
-import { PaymentMethod, PaymentStatus } from "@/enums";
 import { User, Subscription } from "@/models";
+import { PaymentMethod, PaymentStatus } from "@/enums";
 
 interface IPayment {
   id?: number;
-  subscriptionId: number;
-  payerId: number;
-  amount: number;
-  paymentDate: Date;
-  paymentMethod: PaymentMethod;
-  status: PaymentStatus;
-  uid?: string;
-  price: number;
+  amount: number; // Total amount (price × duration)
+  price: number; // Price per month from TeacherSubject
+  subscriptionId: number; // Reference to Subscription
+  payerId: number; // Student who made payment (same as subscription.studentId)
+  paymentMethod: PaymentMethod; // KHALTI, ESEWA, etc.
+  status: PaymentStatus; // PENDING, COMPLETED, FAILED
+  uId: string; // Unique ID from payment gateway (e.g., Khalti pidx)
+  paymentDate: Date; // When payment was initiated
+  verifiedAt?: Date | null; // When payment was verified
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -31,7 +31,7 @@ interface IPayment {
   timestamps: true,
   underscored: true,
 })
-class Payment extends Model<IPayment, Optional<IPayment, "id">> {
+class Payment extends Model<IPayment> {
   @Column({
     type: DataType.INTEGER,
     autoIncrement: true,
@@ -39,15 +39,19 @@ class Payment extends Model<IPayment, Optional<IPayment, "id">> {
   })
   id!: number;
 
-  @ForeignKey(() => User)
   @Column({
-    type: DataType.INTEGER,
+    type: DataType.FLOAT,
     allowNull: false,
+    comment: "Total amount paid (price × duration)",
   })
-  payerId!: number;
+  amount!: number;
 
-  @BelongsTo(() => User)
-  payer!: User;
+  @Column({
+    type: DataType.FLOAT,
+    allowNull: false,
+    comment: "Price per month from TeacherSubject",
+  })
+  price!: number;
 
   @ForeignKey(() => Subscription)
   @Column({
@@ -59,25 +63,16 @@ class Payment extends Model<IPayment, Optional<IPayment, "id">> {
   @BelongsTo(() => Subscription)
   subscription!: Subscription;
 
-  @BelongsTo(() => Subscription)
+  @ForeignKey(() => User)
   @Column({
-    type: DataType.FLOAT,
+    type: DataType.INTEGER,
     allowNull: false,
+    comment: "Always matches subscription.studentId",
   })
-  price!: number;
+  payerId!: number;
 
-  @Column({
-    type: DataType.FLOAT,
-    allowNull: false,
-  })
-  amount!: number;
-
-  @Column({
-    type: DataType.STRING,
-    allowNull: true,
-    unique: true,
-  })
-  uid?: string;
+  @BelongsTo(() => User, "payerId")
+  payer!: User;
 
   @Column({
     type: DataType.ENUM(...Object.values(PaymentMethod)),
@@ -88,15 +83,31 @@ class Payment extends Model<IPayment, Optional<IPayment, "id">> {
   @Column({
     type: DataType.ENUM(...Object.values(PaymentStatus)),
     allowNull: false,
-    defaultValue: PaymentStatus.PROCESSING,
+    defaultValue: PaymentStatus.UNPAID,
   })
   status!: PaymentStatus;
 
   @Column({
+    type: DataType.STRING,
+    allowNull: false,
+    unique: true,
+    comment: "Payment gateway transaction ID (e.g., Khalti pidx)",
+  })
+  transactionId!: string;
+
+  @Column({
     type: DataType.DATE,
     allowNull: false,
+    defaultValue: DataType.NOW,
   })
   paymentDate!: Date;
+
+  @Column({
+    type: DataType.DATE,
+    allowNull: true,
+    comment: "When payment was verified by webhook",
+  })
+  verifiedAt!: Date | null;
 
   @CreatedAt
   createdAt!: Date;

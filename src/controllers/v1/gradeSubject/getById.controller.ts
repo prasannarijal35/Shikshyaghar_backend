@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
-import SubjectGrade from "@/models/GradeSubject.model";
+
 import Grade from "@/models/Grade.model";
 import Subject from "@/models/Subject.model";
+import { GradeSubject } from "@/models";
 
 const getSubjectGradeById = async (req: Request, res: Response) => {
   const id = Number(req.params.id);
@@ -11,7 +12,7 @@ const getSubjectGradeById = async (req: Request, res: Response) => {
   }
 
   try {
-    const record = await SubjectGrade.findByPk(id, {
+    const record = await GradeSubject.findByPk(id, {
       include: [Grade, Subject],
     });
 
