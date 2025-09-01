@@ -1,33 +1,63 @@
-import { Request, Response } from "express";
-import { Subscription } from "@/models";
-import { ApiResponse, ApiError } from "@/utils";
+import { Request, Response, NextFunction } from "express";
+import { Subscription, TeacherSubject } from "@/models";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
+import { Role } from "@/enums";
+import { JwtUser } from "@/types/express";
 
-const createSubscription = async (req: Request, res: Response) => {
+type AuthenticatedRequest = Request & { user?: JwtUser };
+
+const createSubscription = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
+    //  Check if user is logged in
     const student = req.user;
+    if (!student)
+      return res.status(401).json({
+        error: "Unauthorized: You must be logged in to perform this action.",
+      });
+
+    //  Check if role is student
+    if (student.role !== Role.STUDENT)
+      return res.status(403).json({
+        error: "Forbidden: Only students can create subscriptions.",
+      });
+
     const { teacherSubjectId, duration } = req.body;
 
-    if (!student || !teacherSubjectId || !duration) {
-      throw new ApiError({ status: 400, message: "Missing required fields" });
-    }
+    if (!teacherSubjectId || !duration)
+      return res.status(400).json({
+        error: "teacherSubjectId and duration are required.",
+      });
 
+    const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId);
+    if (!teacherSubject)
+      return res.status(404).json({ error: "TeacherSubject not found." });
+
+    //  Calculate start & end date
+    const startDate = new Date();
+    const endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + duration);
+
+    //  Create subscription
     const subscription = await Subscription.create({
       studentId: student.id,
       teacherSubjectId,
       duration,
+      startDate,
+      endDate,
+      status: SubscriptionStatus.PENDING,
     });
 
-    new ApiResponse({
-      status: 201,
-      data: subscription,
-      message: "Subscription created successfully",
-    }).send(res);
-  } catch (error) {
-    console.error("Create Subscription Error:", error);
-    throw new ApiError({
-      status: 500,
-      message: "Failed to create subscription",
+    res.status(201).json({
+      message: "Subscription created successfully.",
+      subscriptionId: subscription.id,
+      subscription,
     });
+  } catch (err) {
+    next(err);
   }
 };
 

@@ -5,7 +5,7 @@ import ApiError from "@/utils/apiError";
 import generateUniqueSlug from "@/utils/slugify";
 import Role from "@/enums/role";
 
-const createUserController = async (
+const registerUserController = async (
   req: Request,
   res: Response,
   next: NextFunction
@@ -34,14 +34,16 @@ const createUserController = async (
       slug,
     });
 
+    const { password: _, ...userData } = user.get();
+
     new ApiResponse({
       status: 201,
       message: "User created successfully",
-      data: user,
+      data: userData,
     }).send(res);
   } catch (error) {
     next(error);
   }
 };
 
-export default createUserController;
+export default registerUserController;

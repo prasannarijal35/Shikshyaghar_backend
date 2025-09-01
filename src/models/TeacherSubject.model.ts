@@ -22,7 +22,7 @@ interface ITeacherSubject {
 }
 
 @Table({
-  tableName: "teacher_assignments",
+  tableName: "teacher_subjects",
   timestamps: true,
   underscored: true,
   indexes: [

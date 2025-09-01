@@ -1,33 +1,53 @@
-import { Request, Response } from "express";
-import { Subscription } from "@/models";
-import { ApiResponse, ApiError } from "@/utils";
+// src/controllers/subscription/updateSubscriptionController.ts
+import { Request, Response, NextFunction } from "express";
+import { Subscription, TeacherSubject } from "@/models";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
 
-const createSubscription = async (req: Request, res: Response) => {
+const updateSubscription = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   try {
-    const student = req.user;
-    const { teacherSubjectId, duration } = req.body;
+    const studentId = req.user?.id;
+    if (!studentId) return res.status(401).json({ error: "Unauthorized" });
 
-    if (!student || !teacherSubjectId || !duration) {
-      throw new ApiError({ status: 400, message: "Missing required fields" });
+    const { id } = req.params; // subscriptionId from route
+    const { teacherSubjectId, duration, status } = req.body;
+
+    const subscription = await Subscription.findOne({
+      where: { id, studentId },
+    });
+    if (!subscription)
+      return res.status(404).json({ error: "Subscription not found" });
+
+    // If teacherSubjectId is being updated, validate
+    if (teacherSubjectId) {
+      const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId);
+      if (!teacherSubject)
+        return res.status(404).json({ error: "TeacherSubject not found" });
+      subscription.teacherSubjectId = teacherSubjectId;
     }
-    const subscription = await Subscription.create({
-      studentId: student.id,
-      teacherSubjectId,
-      duration,
-    });
 
-    new ApiResponse({
-      status: 201,
-      data: subscription,
-      message: "Subscription created successfully",
-    }).send(res);
-  } catch (error) {
-    console.error("Create Subscription Error:", error);
-    throw new ApiError({
-      status: 500,
-      message: "Failed to create subscription",
-    });
+    // If duration is updated, recalc endDate
+    if (duration) {
+      subscription.duration = duration;
+      const startDate = subscription.startDate || new Date();
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + duration);
+      subscription.endDate = endDate;
+    }
+
+    // If status update is allowed (only certain values)
+    if (status && Object.values(SubscriptionStatus).includes(status)) {
+      subscription.status = status;
+    }
+
+    await subscription.save();
+
+    res.status(200).json({ message: "Subscription updated", subscription });
+  } catch (err) {
+    next(err);
   }
 };
-
-export default createSubscription;
+export default updateSubscription;

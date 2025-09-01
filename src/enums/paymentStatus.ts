@@ -1,9 +1,8 @@
+// src/enums/paymentStatus.ts
 enum PaymentStatus {
-  UNPAID = "unpaid",
-  PROCESSING = "processing",
-  PAID = "paid",
-  FAILED = "failed",
-  REFUNDED = "refunded",
+  PENDING = "PENDING",
+  SUCCESS = "SUCCESS",
+  FAILED = "FAILED",
 }
 
 export default PaymentStatus;

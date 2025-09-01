@@ -2,25 +2,25 @@ import { Request, Response } from "express";
 import { Grade } from "@/models";
 import { ApiResponse } from "@/utils";
 
-const get = async (req: Request, res: Response) => {
+const getAllGrades = async (req: Request, res: Response) => {
   try {
-    const students = await Grade.findAll({
+    const grades = await Grade.findAll({
       order: [["createdAt", "DESC"]],
     });
 
     new ApiResponse({
       status: 200,
-      message: "Students retrieved successfully",
-      data: students,
+      message: "Grades retrieved successfully",
+      data: grades,
     }).send(res);
   } catch (error) {
-    console.error("Error fetching students:", error);
+    console.error("Error fetching grades:", error);
     new ApiResponse({
       status: 500,
-      message: "Internal server error while fetching students",
+      message: "Internal server error while fetching grades",
       data: null,
     }).send(res);
   }
 };
 
-export default get;
+export default getAllGrades;

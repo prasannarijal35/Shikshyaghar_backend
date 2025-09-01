@@ -1,7 +1,7 @@
 import { Grade } from "@/models";
 import { Request, Response } from "express";
 
-const remove = async (req: Request, res: Response) => {
+const removeGrade = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
@@ -26,4 +26,4 @@ const remove = async (req: Request, res: Response) => {
   }
 };
 
-export default remove;
+export default removeGrade;

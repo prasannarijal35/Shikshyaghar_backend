@@ -9,6 +9,10 @@ import { uploadsDir } from "@/middlewares/multer.middleware";
 import ApiError from "./utils/apiError";
 import { errorHandlerMiddleware } from "./middlewares";
 // No need to import `json` and `urlencoded` directly if you use `express.json()` and `express.urlencoded()`
+import dotenv from "dotenv";
+dotenv.config();
+
+console.log("JWT_SECRET starts with:", process.env.JWT_SECRET?.slice(0, 10));
 
 const app = express();
 
