@@ -8,7 +8,6 @@ import {
   CreatedAt,
   UpdatedAt,
   BeforeCreate,
-  BeforeUpdate,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import { User, TeacherSubject } from "@/models";
@@ -18,9 +17,9 @@ interface ISubscription {
   id?: number;
   studentId: number;
   teacherSubjectId: number;
-  startDate?: Date; // now optional
+  startDate?: Date;
   endDate?: Date;
-  duration: number; // Number of months
+  duration: number; // months
   status?: SubscriptionStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -50,7 +49,7 @@ class Subscription extends Model<
   studentId!: number;
 
   @BelongsTo(() => User)
-  student!: User;
+  student?: User; // optional for eager loading
 
   @ForeignKey(() => TeacherSubject)
   @Column({
@@ -60,7 +59,7 @@ class Subscription extends Model<
   teacherSubjectId!: number;
 
   @BelongsTo(() => TeacherSubject)
-  teacherSubject!: TeacherSubject;
+  teacherSubject?: TeacherSubject; // optional for eager loading
 
   @Column({
     type: DataType.DATE,
@@ -77,6 +76,7 @@ class Subscription extends Model<
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
+    validate: { isIn: [[1, 3, 6]] }, // only 1,3,6 months
   })
   duration!: number;
 
@@ -93,18 +93,23 @@ class Subscription extends Model<
   @UpdatedAt
   updatedAt!: Date;
 
-  // Automatically set startDate and endDate
+  // Automatically set startDate and endDate on creation
   @BeforeCreate
-  @BeforeUpdate
   static setDates(instance: Subscription) {
+    if (![1, 3, 6].includes(instance.duration)) {
+      throw new Error("Invalid duration. Must be 1, 3, or 6 months.");
+    }
+
     if (!instance.startDate) {
       instance.startDate = new Date();
     }
 
-    if (instance.startDate && instance.duration) {
-      const end = new Date(instance.startDate);
-      end.setMonth(end.getMonth() + instance.duration);
-      instance.endDate = end;
+    const end = new Date(instance.startDate);
+    end.setMonth(end.getMonth() + instance.duration);
+    instance.endDate = end;
+
+    if (instance.endDate <= instance.startDate) {
+      throw new Error("endDate must be after startDate");
     }
   }
 }

@@ -2,7 +2,7 @@ import { Grade } from "@/models";
 import generateUniqueSlug from "@/utils/slugify";
 import { Request, Response } from "express";
 
-const create = async (req: Request, res: Response) => {
+const createGrade = async (req: Request, res: Response) => {
   const { name } = req.body;
 
   const slug = await generateUniqueSlug({
@@ -21,4 +21,4 @@ const create = async (req: Request, res: Response) => {
   });
 };
 
-export default create;
+export default createGrade;

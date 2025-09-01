@@ -1,5 +1,8 @@
+// src/controllers/teacherSubjectController.ts
+
 import { Request, Response } from "express";
-import { TeacherSubject } from "@/models";
+import { TeacherSubject, Teacher, GradeSubject } from "@/models";
+import sequelize from "@/config/db.config";
 
 interface GradeSubjectInput {
   gradeSubjectId: number;
@@ -7,12 +10,14 @@ interface GradeSubjectInput {
 }
 
 const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
+  const t = await sequelize.transaction();
   try {
     const { teacherId, assignments } = req.body as {
       teacherId: number;
       assignments: GradeSubjectInput[];
     };
 
+    // 1️⃣ Validate request body
     if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
       return res.status(400).json({
         success: false,
@@ -20,11 +25,71 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
+    // 2️⃣ Check if teacher exists
+    const teacher = await Teacher.findByPk(teacherId);
+    if (!teacher) {
+      return res.status(404).json({
+        success: false,
+        message: "Teacher not found",
+      });
+    }
+
+    // 3️⃣ Validate each assignment and prepare for bulkCreate
+    const invalidAssignments: string[] = [];
+    const preparedAssignments: Array<{
+      teacherId: number;
+      gradeSubjectId: number;
+      price: number;
+    }> = [];
+
+    for (const a of assignments) {
+      if (!a.gradeSubjectId || typeof a.gradeSubjectId !== "number") {
+        invalidAssignments.push(`Invalid gradeSubjectId: ${a.gradeSubjectId}`);
+        continue;
+      }
+
+      const gradeSubject = await GradeSubject.findByPk(a.gradeSubjectId);
+      if (!gradeSubject) {
+        invalidAssignments.push(`GradeSubject not found: ${a.gradeSubjectId}`);
+        continue;
+      }
+
+      // Set price: if teacher did not provide, use base price
+      let price = a.price ?? gradeSubject.price;
+
+      // Ensure price is within ±10% of base price
+      const minPrice = gradeSubject.price * 0.9;
+      const maxPrice = gradeSubject.price * 1.1;
+      if (price < minPrice || price > maxPrice) {
+        invalidAssignments.push(
+          `Price for gradeSubjectId ${a.gradeSubjectId} must be within ±10% of base price (${gradeSubject.price})`
+        );
+        continue;
+      }
+
+      preparedAssignments.push({
+        teacherId,
+        gradeSubjectId: a.gradeSubjectId,
+        price,
+      });
+    }
+
+    if (invalidAssignments.length > 0) {
+      await t.rollback();
+      return res.status(400).json({
+        success: false,
+        message: "Validation errors in assignments",
+        errors: invalidAssignments,
+      });
+    }
+
+    // 4️⃣ Check if teacher already has assignments
     const existingAssignments = await TeacherSubject.findOne({
       where: { teacherId },
+      transaction: t,
     });
-
     if (existingAssignments) {
+      await t.rollback();
       return res.status(409).json({
         success: false,
         message:
@@ -32,20 +97,31 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    const newAssignments = assignments.map((a) => ({
-      teacherId,
-      gradeSubjectId: a.gradeSubjectId,
-      price: a.price,
-    }));
+    // 5️⃣ Bulk create assignments
+    const created = await TeacherSubject.bulkCreate(preparedAssignments, {
+      transaction: t,
+    });
 
-    const created = await TeacherSubject.bulkCreate(newAssignments);
+    await t.commit();
+
+    // ✅ Map 'id' to 'teacherSubjectId' for frontend/payment API
+    const createdWithTeacherSubjectId = created.map((item) => ({
+      teacherSubjectId: item.id,
+      teacherId: item.teacherId,
+      gradeSubjectId: item.gradeSubjectId,
+      price: item.price,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
 
     return res.status(201).json({
       success: true,
       message: "Subjects assigned to teacher successfully.",
-      data: created,
+      data: createdWithTeacherSubjectId,
     });
   } catch (error) {
+    await t.rollback();
+    console.error("Error assigning subjects:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",

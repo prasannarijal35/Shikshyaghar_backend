@@ -1,73 +1,103 @@
-import { createKhaltiPaymentURL } from "@/utils";
-import { Request, Response } from "express";
+import { Response, NextFunction } from "express";
+import { v4 as uuidv4 } from "uuid";
 import {
-  GradeSubject,
   Payment,
   Subscription,
   TeacherSubject,
+  GradeSubject,
   User,
 } from "@/models";
-import { PaymentMethod, PaymentStatus } from "@/enums";
+import { PaymentMethod } from "@/enums";
+import PaymentStatus from "@/enums/paymentStatus";
 import SubscriptionStatus from "@/enums/subscriptionStatus";
-import { v4 as uuidv4 } from "uuid";
+import { createKhaltiPaymentURL } from "@/utils";
+import { JwtUser } from "@/types/express";
+import { Request as ExpressRequest } from "express";
 
-interface CreatePaymentRequestBody {
-  teacherSubjectId: number;
-  studentId: number;
-  duration: number;
-}
+type AuthenticatedRequest = ExpressRequest & { user?: JwtUser };
 
-const createPayment = async (req: Request, res: Response) => {
-  const { studentId, teacherSubjectId, duration }: CreatePaymentRequestBody =
-    req.body;
-
-  if (!studentId || !teacherSubjectId || !duration) {
-    return res.status(400).json({
-      error:
-        "Missing required fields: studentId, teacherSubjectId, or duration.",
-    });
-  }
-
+const createSubscriptionPayment = async (
+  req: AuthenticatedRequest,
+  res: Response,
+  next: NextFunction
+) => {
   try {
+    const studentId = req.user?.id;
+    if (!studentId)
+      return res
+        .status(401)
+        .json({
+          error:
+            "Unauthorized: You must be logged in as a student to perform this action.",
+        });
+
+    const { teacherSubjectId, duration } = req.body;
+    if (!teacherSubjectId || !duration)
+      return res
+        .status(400)
+        .json({ error: "Missing teacherSubjectId or duration." });
+
+    if (typeof duration !== "number" || duration < 1)
+      return res
+        .status(400)
+        .json({ error: "Duration must be a positive number." });
+
     const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId);
-    if (!teacherSubject) {
-      return res.status(404).json({ error: "Teacher subject not found." });
-    }
+    if (!teacherSubject)
+      return res.status(404).json({ error: "TeacherSubject not found." });
 
     const student = await User.findByPk(studentId);
-    if (!student) {
-      return res.status(404).json({ error: "Student not found." });
-    }
+    if (!student) return res.status(404).json({ error: "Student not found." });
 
-    let pricePerMonth: number;
-    if (teacherSubject.price) {
-      pricePerMonth = teacherSubject.price;
-    } else {
-      const gradeSubject = await GradeSubject.findByPk(
-        teacherSubject.gradeSubjectId
-      );
-      if (!gradeSubject) {
-        return res
-          .status(404)
-          .json({ error: "Grade subject price not found." });
-      }
-      pricePerMonth = gradeSubject.price;
-    }
+    const gradeSubject = await GradeSubject.findByPk(
+      teacherSubject.gradeSubjectId
+    );
+    const pricePerMonth = teacherSubject.price || gradeSubject?.price;
+    if (!pricePerMonth)
+      return res.status(404).json({ error: "Price not found." });
+
     const totalAmount = pricePerMonth * duration;
 
+    // Start transaction
     const transaction = await Payment.sequelize!.transaction();
 
     try {
+      // Find latest subscription for this student + teacherSubject
+      const latestSubscription = await Subscription.findOne({
+        where: { studentId, teacherSubjectId },
+        order: [["endDate", "DESC"]],
+        transaction,
+      });
+
+      const startDate =
+        latestSubscription && latestSubscription.endDate > new Date()
+          ? latestSubscription.endDate
+          : new Date();
+
+      const endDate = new Date(startDate);
+      endDate.setMonth(endDate.getMonth() + duration);
+
+      // Create subscription
       const subscription = await Subscription.create(
         {
           studentId,
           teacherSubjectId,
           duration,
+          startDate,
+          endDate,
           status: SubscriptionStatus.PENDING,
         },
         { transaction }
       );
 
+      if (!subscription || !subscription.id) {
+        await transaction.rollback();
+        return res
+          .status(500)
+          .json({ error: "Failed to create subscription." });
+      }
+
+      // Create payment
       const payment = await Payment.create(
         {
           amount: totalAmount,
@@ -75,37 +105,55 @@ const createPayment = async (req: Request, res: Response) => {
           subscriptionId: subscription.id,
           payerId: studentId,
           paymentMethod: PaymentMethod.KHALTI,
-          status: PaymentStatus.PROCESSING,
+          status: PaymentStatus.PENDING,
           uId: uuidv4(),
+          transactionId: null, // optional, will update after Khalti
           paymentDate: new Date(),
         },
         { transaction }
       );
 
+      if (!payment || !payment.id) {
+        await transaction.rollback();
+        return res.status(500).json({ error: "Failed to create payment." });
+      }
+
+      // Generate Khalti payment URL
       const khaltiResponse = await createKhaltiPaymentURL(payment, {
         name: student.fullName,
         email: student.email,
       });
 
-      if (khaltiResponse.payment_url) {
-        await transaction.commit();
-        return res
-          .status(200)
-          .json({ redirectUrl: khaltiResponse.payment_url });
-      } else {
+      if (!khaltiResponse.payment_url) {
         await transaction.rollback();
         return res
           .status(500)
           .json({ error: "Failed to create Khalti payment URL." });
       }
+
+      // Commit transaction only after everything succeeds
+      await transaction.commit();
+
+      return res.status(200).json({
+        redirectUrl: khaltiResponse.payment_url,
+        subscriptionId: subscription.id,
+        paymentId: payment.id,
+      });
     } catch (error) {
       await transaction.rollback();
-      throw error;
+      console.error("Transaction error:", error);
+      return res.status(500).json({
+        error: "Internal server error",
+        details: error instanceof Error ? error.message : error,
+      });
     }
   } catch (error) {
-    console.error("Error creating payment:", error);
-    return res.status(500).json({ error: "Internal server error." });
+    console.error("Controller error:", error);
+    return res.status(500).json({
+      error: "Internal server error",
+      details: error instanceof Error ? error.message : error,
+    });
   }
 };
 
-export default createPayment;
+export default createSubscriptionPayment;

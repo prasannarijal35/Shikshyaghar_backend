@@ -20,6 +20,7 @@ interface IPayment {
   paymentMethod: PaymentMethod; // KHALTI, ESEWA, etc.
   status: PaymentStatus; // PENDING, COMPLETED, FAILED
   uId: string; // Unique ID from payment gateway (e.g., Khalti pidx)
+  transactionId: string | null; // Unique transaction ID for this payment
   paymentDate: Date; // When payment was initiated
   verifiedAt?: Date | null; // When payment was verified
   createdAt?: Date;
@@ -83,13 +84,13 @@ class Payment extends Model<IPayment> {
   @Column({
     type: DataType.ENUM(...Object.values(PaymentStatus)),
     allowNull: false,
-    defaultValue: PaymentStatus.UNPAID,
+    defaultValue: PaymentStatus.PENDING,
   })
   status!: PaymentStatus;
 
   @Column({
     type: DataType.STRING,
-    allowNull: false,
+    allowNull: true,
     unique: true,
     comment: "Payment gateway transaction ID (e.g., Khalti pidx)",
   })
@@ -98,7 +99,7 @@ class Payment extends Model<IPayment> {
   @Column({
     type: DataType.DATE,
     allowNull: false,
-    defaultValue: DataType.NOW,
+    defaultValue: () => new Date(),
   })
   paymentDate!: Date;
 

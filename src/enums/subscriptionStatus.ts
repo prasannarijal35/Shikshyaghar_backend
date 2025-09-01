@@ -1,8 +1,8 @@
 enum SubscriptionStatus {
-  PENDING = "pending",        
-  ACTIVE = "active",            
-  EXPIRED = "expired",          
-  CANCELLED = "cancelled",      
+  PENDING = "PENDING",
+  ACTIVE = "ACTIVE",
+  EXPIRED = "EXPIRED",
+  FAILED = "FAILED",
 }
 
 export default SubscriptionStatus;

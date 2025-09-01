@@ -1,9 +1,8 @@
 import { User } from "@/models";
-import { ApiError } from "@/utils";
+import ApiError from "@/utils/apiError";
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
-// Helper to remove "Bearer " prefix from authorization header
 const removeBearer = (token: string) => {
   return token.split(" ")[1];
 };
@@ -14,48 +13,51 @@ const authMiddleware = async (
   next: NextFunction
 ) => {
   try {
-    const authHeader = req.headers.authorization;
+    const token = req.headers.authorization;
 
-    if (!authHeader) {
-      throw new ApiError({
-        status: 401,
-        message: "Unauthorized: No token provided",
-      });
+    if (!token || !token.startsWith("Bearer ")) {
+      return next(
+        new ApiError({
+          status: 401,
+          message: "Unauthorized: Missing or invalid token",
+        })
+      );
     }
 
-    const token = removeBearer(authHeader);
+    const payload: any = jwt.verify(
+      removeBearer(token),
+      process.env.JWT_SECRET || "secret"
+    );
 
-    if (!token) {
-      throw new ApiError({
-        status: 401,
-        message: "Unauthorized: Invalid token format",
-      });
-    }
-
-    // Verify token using your JWT secret
-    const payload = jwt.verify(token, process.env.JWT_SECRET || "secret") as {
-      userId: number;
-      // add other properties if present in your token payload
-    };
-
-    // Fetch user by ID from DB
     const user = await User.findByPk(payload.userId);
 
     if (!user) {
-      throw new ApiError({
-        status: 401,
-        message: "Unauthorized: User not found",
-      });
+      return next(
+        new ApiError({
+          status: 401,
+          message: "Unauthorized: User not found",
+        })
+      );
     }
 
-    // Attach user to request object for downstream middleware/controllers
-    req.user = user;
+    // Attach the user to the request object for use in subsequent handlers
+    (req as any).user = user;
 
+    // Pass control to the next handler
     next();
   } catch (error) {
-    // Log the error if needed
-    console.error("Auth error:", error);
-    return res.status(401).json({ message: "Unauthorized" });
+    // Pass the error to the next handler for centralized error handling
+    if (error instanceof jwt.JsonWebTokenError) {
+      return next(
+        new ApiError({
+          status: 401,
+          message: "Unauthorized: Invalid token",
+        })
+      );
+    }
+
+    // Pass any other errors
+    next(error);
   }
 };
 

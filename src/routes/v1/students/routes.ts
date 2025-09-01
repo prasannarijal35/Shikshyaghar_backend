@@ -9,7 +9,7 @@ import {
   createStudentValidator,
   updateStudentValidator,
 } from "@/validators/v1/student";
-import validate from "@/validators/v1/validate";
+import validate from "@/validators/Validate";
 import { Router } from "express";
 const router: Router = Router();
 

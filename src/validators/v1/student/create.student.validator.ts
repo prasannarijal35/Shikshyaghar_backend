@@ -1,23 +1,32 @@
 import { body } from "express-validator";
 
 const createStudentValidator = [
-  body("fullName").notEmpty().withMessage("Full name is required"),
-  body("email").isEmail().withMessage("Valid email is required"),
+  body("fullName").notEmpty().withMessage("Full name is required").trim(),
+
+  body("email").isEmail().withMessage("Valid email is required").trim(),
+
   body("password")
     .isLength({ min: 6 })
     .withMessage("Password must be at least 6 characters"),
-  body("address").optional().isString().withMessage("Address must be a string"),
+
+  body("address")
+    .optional()
+    .isString()
+    .withMessage("Address must be a string")
+    .trim(),
 
   body("educationLevel")
     .notEmpty()
     .withMessage("Education level is required")
     .isString()
-    .withMessage("Education level must be a string"),
+    .withMessage("Education level must be a string")
+    .trim(),
 
-  body("bio").optional().isString().withMessage("Bio must be a string"),
+  body("bio").optional().isString().withMessage("Bio must be a string").trim(),
 
   body("gradeId")
-    .optional()
+    .notEmpty()
+    .withMessage("Grade ID is required")
     .isInt({ min: 1 })
     .withMessage("Grade ID must be a positive integer"),
 ];

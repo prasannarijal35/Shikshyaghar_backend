@@ -1,10 +1,12 @@
-// src/@types/express/index.d.ts
-import { User } from "@/models";
+import { Role } from "@/enums";
 
-declare global {
-  namespace Express {
-    interface Request {
-      user?: User;
-    }
+export interface JwtUser {
+  id: number;
+  role: Role;
+}
+
+declare module "express-serve-static-core" {
+  interface Request {
+    user?: JwtUser;
   }
 }

@@ -1,3 +1,5 @@
+// src/models/User.model.ts
+import bcrypt from "bcrypt";
 import {
   Table,
   Column,
@@ -8,6 +10,9 @@ import {
   CreatedAt,
   UpdatedAt,
   HasOne,
+  BeforeCreate,
+  BeforeUpdate,
+  BeforeValidate,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import Role from "@/enums/role";
@@ -28,7 +33,7 @@ interface IUser {
   updatedAt?: Date;
 }
 
-@Table({ timestamps: true, underscored: true })
+@Table({ timestamps: true, underscored: true, tableName: "users" })
 export class User extends Model<IUser, Optional<IUser, "id">> {
   @PrimaryKey
   @AutoIncrement
@@ -38,7 +43,7 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column({ type: DataType.STRING, unique: true, allowNull: false })
   email!: string;
 
-  @Column(DataType.STRING)
+  @Column({ type: DataType.STRING, allowNull: false })
   password!: string;
 
   @Column(DataType.STRING)
@@ -71,6 +76,40 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
 
   @UpdatedAt
   updatedAt!: Date;
+
+  // ---- Hooks ----
+  @BeforeValidate
+  static normalizeEmail(instance: User) {
+    if (instance.email) {
+      instance.email = instance.email.trim().toLowerCase();
+    }
+  }
+
+  @BeforeCreate
+  @BeforeUpdate
+  static async hashPassword(instance: User) {
+    if (instance.changed("password")) {
+      const plain = instance.password;
+
+      // prevent double-hash if password already looks like bcrypt
+      const looksHashed = /^\$2[aby]\$/.test(plain);
+      if (!looksHashed) {
+        const saltRounds = Number(process.env.PASSWORD_SALT_ROUNDS || 10);
+        instance.password = await bcrypt.hash(plain, saltRounds);
+      }
+    }
+  }
+
+  // ---- Helpers ----
+  async comparePassword(candidate: string): Promise<boolean> {
+    return bcrypt.compare(candidate, this.password);
+  }
+
+  toJSON() {
+    const values = { ...this.get() } as Record<string, unknown>;
+    delete values.password;
+    return values;
+  }
 }
 
 export default User;

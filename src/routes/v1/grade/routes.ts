@@ -1,12 +1,14 @@
 import express from "express";
-import { create, getAll, remove, getById } from "@/controllers/v1/grade";
+import { createGrade, getAllGrades, removeGrade } from "@/controllers/v1/grade";
 import validate from "@/validators/Validate";
-
+import {
+  createGradeValidator,
+  deleteGradeValidator,
+} from "@/validators/v1/grade/Grade.validator";
 const router = express.Router();
 
-router.post("/", validate, create);
-router.get("/", validate, getAll);
-router.delete("/:id", validate, remove);
-router.get("/:id", validate, getById);
+router.post("/", createGradeValidator, validate, createGrade);
+router.get("/", validate, getAllGrades);
+router.delete("/:id", deleteGradeValidator, validate, removeGrade);
 
 export default router;

@@ -1,7 +1,7 @@
 import { body } from "express-validator";
 import Role from "@/enums/role";
 
-export const createUserValidator = [
+export const registerUserValidator = [
   body("email").isEmail().withMessage("Valid email is required"),
 
   body("password")

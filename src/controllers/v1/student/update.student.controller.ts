@@ -3,45 +3,86 @@ import { User, Student } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 import generateUniqueSlug from "@/utils/slugify";
-import Role from "@/enums/role";
+import sequelize from "@/config/db.config";
 
 const updateStudentController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
+  const transaction = await sequelize.transaction();
   try {
-    const id = parseInt(req.params.id, 10);
-    const student = await User.findOne({ where: { id, role: Role.STUDENT } });
+    const { studentId } = req.params;
+    const {
+      fullName,
+      email, // will be blocked
+      password,
+      confirmPassword,
+      address,
+      educationLevel,
+      bio,
+      gradeId,
+    } = req.body;
 
-    if (!student) {
-      return next(new ApiError({ status: 404, message: "Student not found" }));
-    }
-
-    let slug = student.slug;
-    if (req.body.fullName && req.body.fullName !== student.fullName) {
-      slug = await generateUniqueSlug({
-        model: User,
-        text: req.body.fullName,
-        id: student.id,
+    // Block email update
+    if (email) {
+      throw new ApiError({
+        status: 400,
+        message: "Email cannot be changed",
       });
     }
 
-    await student.update({ ...req.body, role: Role.STUDENT, slug });
+    // Validate confirmPassword if password is being updated
+    if (password && password !== confirmPassword) {
+      throw new ApiError({
+        status: 400,
+        message: "Passwords do not match",
+      });
+    }
 
-    // Refetch updated student with related student details (optional)
-    const updatedStudent = await User.findOne({
-      where: { id, role: Role.STUDENT },
-      attributes: { exclude: ["password"] },
-      include: [{ model: Student, as: "student" }],
-    });
+    // Check if student exists
+    const student = await Student.findByPk(studentId, { include: [User] });
+    if (!student || !student.user) {
+      throw new ApiError({
+        status: 404,
+        message: "Student not found",
+      });
+    }
+
+    // Prepare user updates
+    const userUpdates: Partial<typeof student.user> = {};
+    if (fullName) {
+      userUpdates.fullName = fullName;
+      userUpdates.slug = await generateUniqueSlug({
+        model: User,
+        text: fullName,
+        id: student.user.id,
+      });
+    }
+    if (password) userUpdates.password = password; // hashed automatically
+    if (address) userUpdates.address = address;
+
+    // Update User
+    await student.user.update(userUpdates, { transaction });
+
+    // Prepare student updates
+    const studentUpdates: Partial<typeof student> = {};
+    if (educationLevel !== undefined)
+      studentUpdates.educationLevel = educationLevel;
+    if (bio !== undefined) studentUpdates.bio = bio;
+    if (gradeId !== undefined) studentUpdates.gradeId = gradeId;
+
+    await student.update(studentUpdates, { transaction });
+
+    await transaction.commit();
 
     new ApiResponse({
       status: 200,
       message: "Student updated successfully",
-      data: updatedStudent,
+      data: { user: student.user, student },
     }).send(res);
   } catch (error) {
+    await transaction.rollback();
     next(error);
   }
 };
