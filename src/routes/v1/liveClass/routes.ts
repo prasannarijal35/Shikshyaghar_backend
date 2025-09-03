@@ -5,7 +5,7 @@ import authMiddleware from "@/middlewares/auth.middleware";
 import checkRole from "@/middlewares/checkRole.middleware";
 import { Role } from "@/enums";
 import { createLiveClass } from "@/controllers/v1/liveClass/create.controller";
-import { getLiveClassesForStudent } from "@/controllers/v1/liveClass";
+import { getLiveClasses } from "@/controllers/v1/liveClass";
 
 const router = Router();
 
@@ -17,11 +17,6 @@ router.post(
 );
 
 // Students can see their upcoming classes
-router.get(
-  "/student",
-  authMiddleware,
-  checkRole(Role.STUDENT),
-  getLiveClassesForStudent
-);
+router.get("/student", authMiddleware, checkRole(Role.STUDENT), getLiveClasses);
 
 export default router;

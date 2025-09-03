@@ -16,7 +16,7 @@ import authMiddleware from "@/middlewares/auth.middleware";
 
 const router: Router = Router();
 
-// All routes that require authentication use authMiddleware
+// All routes tha t require authentication use authMiddleware
 router.post(
   "/",
   authMiddleware,
