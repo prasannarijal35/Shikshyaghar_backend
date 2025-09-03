@@ -1,26 +1,25 @@
 import { Router } from "express";
-const router: Router = Router();
+const router = Router();
 
 import {
   getAllUsersController,
   getUserByIdController,
   updateUserController,
   deleteUserController,
-  loginUserController,
-  registerUserController,
-} from "@/controllers/v1/user";
+} from "@/controllers/v1/user"; // make sure these controllers only handle user management now
 import validate from "@/validators/Validate";
-import {
-  registerUserValidator,
-  updateUserValidator,
-  loginValidator,
-} from "@/validators/v1/user";
+import { updateUserValidator } from "@/validators/v1/auth";
 
-router.post("/", registerUserValidator, validate, registerUserController);
-router.post("/login", loginValidator, validate, loginUserController);
+// Get all users
 router.get("/", getAllUsersController);
+
+// Get single user by id
 router.get("/:id", getUserByIdController);
+
+// Update user
 router.put("/:id", updateUserValidator, validate, updateUserController);
+
+// Delete user
 router.delete("/:id", deleteUserController);
 
 export default router;

@@ -1,4 +1,3 @@
-// src/models/User.model.ts
 import bcrypt from "bcrypt";
 import {
   Table,
@@ -28,6 +27,9 @@ interface IUser {
   fullName: string;
   role: UserRole;
   address?: string;
+  phone?: number;
+  gender?: string;
+  birthYear?: number;
   slug: string;
   createdAt?: Date;
   updatedAt?: Date;
@@ -58,6 +60,15 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column(DataType.STRING)
   address?: string;
 
+  @Column(DataType.BIGINT)
+  phone?: number;
+
+  @Column(DataType.STRING)
+  gender?: string;
+
+  @Column(DataType.INTEGER)
+  birthYear?: number;
+
   @Column({
     type: DataType.STRING,
     allowNull: false,
@@ -77,7 +88,6 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @UpdatedAt
   updatedAt!: Date;
 
-  // ---- Hooks ----
   @BeforeValidate
   static normalizeEmail(instance: User) {
     if (instance.email) {
@@ -90,8 +100,6 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   static async hashPassword(instance: User) {
     if (instance.changed("password")) {
       const plain = instance.password;
-
-      // prevent double-hash if password already looks like bcrypt
       const looksHashed = /^\$2[aby]\$/.test(plain);
       if (!looksHashed) {
         const saltRounds = Number(process.env.PASSWORD_SALT_ROUNDS || 10);
@@ -100,7 +108,6 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
     }
   }
 
-  // ---- Helpers ----
   async comparePassword(candidate: string): Promise<boolean> {
     return bcrypt.compare(candidate, this.password);
   }

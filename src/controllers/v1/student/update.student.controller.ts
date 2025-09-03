@@ -15,7 +15,7 @@ const updateStudentController = async (
     const { studentId } = req.params;
     const {
       fullName,
-      email, // will be blocked
+      email,
       password,
       confirmPassword,
       address,
@@ -62,7 +62,6 @@ const updateStudentController = async (
     if (password) userUpdates.password = password; // hashed automatically
     if (address) userUpdates.address = address;
 
-    // Update User
     await student.user.update(userUpdates, { transaction });
 
     // Prepare student updates
@@ -70,7 +69,17 @@ const updateStudentController = async (
     if (educationLevel !== undefined)
       studentUpdates.educationLevel = educationLevel;
     if (bio !== undefined) studentUpdates.bio = bio;
-    if (gradeId !== undefined) studentUpdates.gradeId = gradeId;
+
+    if (gradeId !== undefined) {
+      const gradeNum = Number(gradeId);
+      if (isNaN(gradeNum) || gradeNum < 1) {
+        throw new ApiError({
+          status: 400,
+          message: "Grade ID must be a positive number",
+        });
+      }
+      studentUpdates.gradeId = gradeNum;
+    }
 
     await student.update(studentUpdates, { transaction });
 
