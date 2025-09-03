@@ -5,11 +5,7 @@ const updateTeacherValidator = [
   body("experience")
     .optional()
     .isInt({ min: 0 })
-    .withMessage("Experience must be a non-negative integer"),
-  body("rate")
-    .optional()
-    .isInt({ min: 0 })
-    .withMessage("Rate must be a non-negative integer"),
+    .withMessage("Experience must be a non-negative number"),
   body("availability")
     .optional()
     .isString()

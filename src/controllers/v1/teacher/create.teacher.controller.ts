@@ -1,7 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
-import ApiError from "@/utils/apiError";
 import Role from "@/enums/role";
 import generateUniqueSlug from "@/utils/slugify";
 import sequelize from "@/config/db.config";
@@ -12,6 +11,7 @@ const createTeacherController = async (
   next: NextFunction
 ) => {
   const transaction = await sequelize.transaction();
+
   try {
     const {
       fullName,
@@ -22,14 +22,6 @@ const createTeacherController = async (
       experience,
       availability,
     } = req.body;
-
-    // Basic validation
-    if (!fullName || !email || !password) {
-      throw new ApiError({
-        status: 400,
-        message: "fullName, email, and password are required",
-      });
-    }
 
     // Generate unique slug
     const slug = await generateUniqueSlug({

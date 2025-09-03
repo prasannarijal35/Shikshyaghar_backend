@@ -48,7 +48,7 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   bio?: string;
 
   @Column({
-    type: DataType.INTEGER,
+    type: DataType.STRING,
     allowNull: false,
   })
   experience!: number;
