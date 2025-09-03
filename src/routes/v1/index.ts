@@ -11,6 +11,7 @@ import UserRoutes from "./users/routes";
 import teacherSubjectRoutes from "./teacherSubject/routes";
 import subscriptionRoutes from "./subscription/routes";
 import payment from "./payment/routes";
+import liveClassRoutes from "./liveClass/routes";
 
 router.use("/subjects", subjectRoutes);
 router.use("/gradeSubjects", gradeSubjectRoutes);
@@ -22,5 +23,6 @@ router.use("/users", UserRoutes);
 router.use("/teacherSubject", teacherSubjectRoutes);
 router.use("/subscriptions", subscriptionRoutes);
 router.use("/payments", payment);
+router.use("/liveclass", liveClassRoutes);
 
 export default router;

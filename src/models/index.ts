@@ -5,4 +5,7 @@ export { default as GradeSubject } from "./GradeSubject.model";
 export { default as Student } from "./Student.model";
 export { default as Teacher } from "./Teacher.model";
 export { default as TeacherSubject } from "./TeacherSubject.model";
+export { default as Message } from "./Message.model";
+export { default as LiveClass } from "./LiveClass.model";
+
 export * from "./subscriptions";
