@@ -14,9 +14,6 @@ import TeacherSubject from "./TeacherSubject.model";
 @Table({ tableName: "live_classes" })
 export default class LiveClass extends Model {
   @Column({ type: DataType.STRING, allowNull: false })
-  title!: string; // e.g., "Math Live Class"
-
-  @Column({ type: DataType.STRING, allowNull: false })
   zoomLink!: string; // Zoom meeting link
 
   @Column({ type: DataType.DATE, allowNull: false })
