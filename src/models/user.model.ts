@@ -48,7 +48,7 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column({ type: DataType.STRING, allowNull: false })
   password!: string;
 
-  @Column(DataType.STRING)
+  @Column({ type: DataType.STRING, allowNull: false })
   fullName!: string;
 
   @Column({
@@ -60,7 +60,7 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column(DataType.STRING)
   address?: string;
 
-  @Column(DataType.BIGINT)
+  @Column(DataType.INTEGER)
   phone?: number;
 
   @Column(DataType.STRING)
@@ -69,11 +69,7 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column(DataType.INTEGER)
   birthYear?: number;
 
-  @Column({
-    type: DataType.STRING,
-    allowNull: false,
-    unique: true,
-  })
+  @Column({ type: DataType.STRING, allowNull: false, unique: true })
   slug!: string;
 
   @HasOne(() => Student)
@@ -90,9 +86,7 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
 
   @BeforeValidate
   static normalizeEmail(instance: User) {
-    if (instance.email) {
-      instance.email = instance.email.trim().toLowerCase();
-    }
+    if (instance.email) instance.email = instance.email.trim().toLowerCase();
   }
 
   @BeforeCreate

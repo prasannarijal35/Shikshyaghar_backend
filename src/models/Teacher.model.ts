@@ -31,32 +31,19 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   id!: number;
 
   @ForeignKey(() => User)
-  @Column({
-    type: DataType.INTEGER,
-    allowNull: false,
-    unique: true,
-  })
+  @Column({ type: DataType.INTEGER, allowNull: false, unique: true })
   userId!: number;
 
   @BelongsTo(() => User)
   user!: User;
 
-  @Column({
-    type: DataType.TEXT,
-    allowNull: true,
-  })
+  @Column({ type: DataType.TEXT, allowNull: true })
   bio?: string;
 
-  @Column({
-    type: DataType.STRING,
-    allowNull: false,
-  })
+  @Column({ type: DataType.INTEGER, allowNull: false })
   experience!: number;
 
-  @Column({
-    type: DataType.STRING,
-    allowNull: false,
-  })
+  @Column({ type: DataType.STRING, allowNull: false })
   availability!: string;
 
   @CreatedAt

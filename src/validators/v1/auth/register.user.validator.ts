@@ -12,17 +12,17 @@ export const registerUserValidator = [
     .withMessage("Role must be student or teacher"),
   body("address").optional().isString().withMessage("Address must be a string"),
 
-  // Numbers
+  // Numbers (allow undefined / empty)
   body("phone")
-    .optional()
+    .optional({ nullable: true })
     .isInt({ min: 0 })
     .withMessage("Phone must be a positive number"),
   body("birthYear")
-    .optional()
+    .optional({ nullable: true })
     .isInt({ min: 1900, max: new Date().getFullYear() })
     .withMessage("Enter a valid birth year"),
   body("teachingExperience")
-    .optional()
+    .optional({ nullable: true })
     .isInt({ min: 0 })
     .withMessage("Teaching experience must be a positive number"),
 
