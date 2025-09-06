@@ -12,18 +12,22 @@ import {
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import User from "./User.model";
+import { TeacherStatus } from "@/enums";
 
 interface ITeacher {
   id?: number;
   userId: number;
   bio?: string;
-  experience: number;
-  availability: string;
+  experience?: number;
+  availability?: string;
+  qualification?: string;
+  documentUrl?: string;
+  status?: TeacherStatus;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-@Table({ timestamps: true, underscored: true })
+@Table({ timestamps: true, underscored: true, tableName: "teachers" })
 export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @PrimaryKey
   @AutoIncrement
@@ -40,11 +44,23 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @Column({ type: DataType.TEXT, allowNull: true })
   bio?: string;
 
-  @Column({ type: DataType.INTEGER, allowNull: false })
-  experience!: number;
+  @Column({ type: DataType.INTEGER, allowNull: true })
+  experience?: number;
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  availability!: string;
+  @Column({ type: DataType.STRING, allowNull: true })
+  availability?: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  qualification?: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  documentUrl?: string;
+
+  @Column({
+    type: DataType.ENUM(...Object.values(TeacherStatus)),
+    defaultValue: TeacherStatus.PENDING,
+  })
+  status!: TeacherStatus;
 
   @CreatedAt
   createdAt!: Date;

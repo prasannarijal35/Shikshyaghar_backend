@@ -1,63 +1,51 @@
 import { Request, Response, NextFunction } from "express";
 import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
-import Role from "@/enums/role";
-import generateUniqueSlug from "@/utils/slugify";
 import sequelize from "@/config/db.config";
 
-const createTeacherController = async (
+const setupTeacherProfileController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   const transaction = await sequelize.transaction();
-
   try {
-    const {
-      fullName,
-      email,
-      password,
-      address,
-      bio,
-      experience,
-      availability,
-    } = req.body;
+    const user = req.user as User;
+    if (!user) throw new Error("Unauthorized");
 
-    // Generate unique slug
-    const slug = await generateUniqueSlug({
-      model: User,
-      text: fullName,
-    });
+    const { bio, experience, availability, qualification, documentUrl } =
+      req.body;
 
-    // Create User (password hashing handled by model hook)
-    const user = await User.create(
-      {
-        fullName,
-        email,
-        password,
-        role: Role.TEACHER,
-        address,
-        slug,
-      },
-      { transaction }
-    );
+    let teacher = await Teacher.findOne({ where: { userId: user.id } });
+    if (teacher) {
+      teacher.bio = bio || teacher.bio;
+      teacher.experience = experience ?? teacher.experience;
+      teacher.availability = availability || teacher.availability;
+      teacher.qualification = qualification || teacher.qualification;
+      teacher.documentUrl = documentUrl || teacher.documentUrl;
+      await teacher.save({ transaction });
+    } else {
+      teacher = await Teacher.create(
+        {
+          userId: user.id,
+          bio,
+          experience,
+          availability,
+          qualification,
+          documentUrl,
+        },
+        { transaction }
+      );
+    }
 
-    // Create Teacher linked to the User
-    const teacher = await Teacher.create(
-      {
-        userId: user.id,
-        bio,
-        experience,
-        availability,
-      },
-      { transaction }
-    );
+    user.profileCompleted = true;
+    await user.save({ transaction });
 
     await transaction.commit();
 
     new ApiResponse({
-      status: 201,
-      message: "Teacher created successfully",
+      status: 200,
+      message: "Teacher profile setup completed successfully",
       data: { user, teacher },
     }).send(res);
   } catch (error) {
@@ -66,4 +54,4 @@ const createTeacherController = async (
   }
 };
 
-export default createTeacherController;
+export default setupTeacherProfileController;

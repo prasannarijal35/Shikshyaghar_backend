@@ -10,9 +10,9 @@ export const registerUserValidator = [
   body("role")
     .isIn([Role.STUDENT, Role.TEACHER])
     .withMessage("Role must be student or teacher"),
-  body("address").optional().isString().withMessage("Address must be a string"),
 
-  // Numbers (allow undefined / empty)
+  // Optional common fields
+  body("address").optional().isString().withMessage("Address must be a string"),
   body("phone")
     .optional({ nullable: true })
     .isInt({ min: 0 })
@@ -21,14 +21,11 @@ export const registerUserValidator = [
     .optional({ nullable: true })
     .isInt({ min: 1900, max: new Date().getFullYear() })
     .withMessage("Enter a valid birth year"),
-  body("teachingExperience")
-    .optional({ nullable: true })
-    .isInt({ min: 0 })
-    .withMessage("Teaching experience must be a positive number"),
-
-  // Strings / enums
   body("gender").optional().isString().withMessage("Gender must be a string"),
+
+  // Student-specific field
   body("currentlyStudying")
+    .if(body("role").equals(Role.STUDENT))
     .optional()
     .isIn(["bachelor", "master", "phd", "other", ""])
     .withMessage("Invalid currentlyStudying value"),

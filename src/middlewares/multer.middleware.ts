@@ -35,11 +35,7 @@ export const multerDiskStorage = (): multer.StorageEngine => {
 export const uploadImageFileMiddleware = (): multer.Multer => {
   return multer({
     storage: multerDiskStorage(),
-    fileFilter: (
-      req: Request,
-      file: Express.Multer.File,
-      cb: multer.FileFilterCallback
-    ) => {
+    fileFilter: (req: Request, file: Express.Multer.File, cb) => {
       if (file.mimetype.startsWith("image")) {
         cb(null, true);
       } else {
@@ -47,11 +43,7 @@ export const uploadImageFileMiddleware = (): multer.Multer => {
           new ApiError({
             status: 400,
             message: "Only images are allowed!",
-            errors: [
-              {
-                [file.fieldname]: "Only images are allowed!",
-              },
-            ],
+            errors: [{ [file.fieldname]: "Only images are allowed!" }],
           })
         );
       }
@@ -59,4 +51,10 @@ export const uploadImageFileMiddleware = (): multer.Multer => {
   });
 };
 
-export default uploadImageFileMiddleware;
+// TypeScript-safe default export for controller
+const generateFileURL = (imagePath: string | null) => {
+  if (!imagePath) return null;
+  return `${process.env.APP_URL}/${uploadPath}/${imagePath}`;
+};
+
+export default generateFileURL;

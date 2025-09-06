@@ -7,60 +7,53 @@ import jwt from "jsonwebtoken";
 
 const JWT_SECRET = process.env.JWT_SECRET || "secret_key";
 
-export const loginUserController = async (
+const loginUserController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   try {
     const { email, password } = req.body;
-
-    if (!email || !password) {
+    if (!email || !password)
       return res
         .status(400)
         .json({ message: "Email and password are required" });
-    }
 
-    // Find user by email
     const user = await User.findOne({ where: { email } });
-    if (!user) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
+    if (!user) return res.status(401).json({ message: "Invalid credentials" });
 
-    // Compare password
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
+    if (!isMatch)
       return res.status(401).json({ message: "Invalid credentials" });
-    }
 
-    // Fetch role-specific data
+    // Only fetch teacher/student details if profile is completed
     let roleData = null;
-    if (user.role === "student") {
-      roleData = await Student.findOne({ where: { userId: user.id } });
-    } else if (user.role === "teacher") {
-      roleData = await Teacher.findOne({ where: { userId: user.id } });
+    if (user.profileCompleted) {
+      if (user.role === "student")
+        roleData = await Student.findOne({ where: { userId: user.id } });
+      else if (user.role === "teacher")
+        roleData = await Teacher.findOne({ where: { userId: user.id } });
     }
 
-    // Generate JWT token
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
       expiresIn: "7d",
       issuer: "ShikshyaGhar",
     });
 
-    // Return response
     return res.status(200).json({
       token,
+      needsProfileSetup: !user.profileCompleted,
       user: {
         id: user.id,
         fullName: user.fullName,
         email: user.email,
         role: user.role,
+        profileCompleted: user.profileCompleted,
         student: user.role === "student" ? roleData?.toJSON() : undefined,
         teacher: user.role === "teacher" ? roleData?.toJSON() : undefined,
       },
     });
-  } catch (err: any) {
-    console.error(err);
+  } catch (err) {
     next(err);
   }
 };

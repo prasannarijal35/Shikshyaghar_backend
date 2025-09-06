@@ -12,59 +12,49 @@ const updateTeacherController = async (
 ) => {
   const transaction = await sequelize.transaction();
   try {
-    const { teacherId } = req.params;
+    const { id: teacherId } = req.params;
     const {
       fullName,
-      email, // will be blocked
+      email,
       password,
       address,
       bio,
       experience,
       availability,
+      qualification,
+      status,
     } = req.body;
 
-    // Block email update
-    if (email) {
-      throw new ApiError({
-        status: 400,
-        message: "Email cannot be changed",
-      });
-    }
+    if (email)
+      throw new ApiError({ status: 400, message: "Email cannot be changed" });
 
-    // Check if teacher exists
     const teacher = await Teacher.findByPk(teacherId, { include: [User] });
-    if (!teacher || !teacher.user) {
-      throw new ApiError({
-        status: 404,
-        message: "Teacher not found",
-      });
-    }
+    if (!teacher || !teacher.user)
+      throw new ApiError({ status: 404, message: "Teacher not found" });
 
-    // Prepare user updates
     const userUpdates: Partial<typeof teacher.user> = {};
     if (fullName) {
       userUpdates.fullName = fullName;
-      // Update slug if fullName changes
       userUpdates.slug = await generateUniqueSlug({
         model: User,
         text: fullName,
         id: teacher.user.id,
       });
     }
-    if (password) userUpdates.password = password; // hashed automatically
+    if (password) userUpdates.password = password;
     if (address) userUpdates.address = address;
 
-    // Update User
     await teacher.user.update(userUpdates, { transaction });
 
-    // Prepare teacher updates
     const teacherUpdates: Partial<typeof teacher> = {};
     if (bio !== undefined) teacherUpdates.bio = bio;
     if (experience !== undefined) teacherUpdates.experience = experience;
     if (availability !== undefined) teacherUpdates.availability = availability;
+    if (qualification !== undefined)
+      teacherUpdates.qualification = qualification;
+    if (status !== undefined) teacherUpdates.status = status;
 
     await teacher.update(teacherUpdates, { transaction });
-
     await transaction.commit();
 
     new ApiResponse({
@@ -72,9 +62,9 @@ const updateTeacherController = async (
       message: "Teacher updated successfully",
       data: { user: teacher.user, teacher },
     }).send(res);
-  } catch (error) {
+  } catch (err) {
     await transaction.rollback();
-    next(error);
+    next(err);
   }
 };
 
