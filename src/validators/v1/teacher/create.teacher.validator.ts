@@ -1,23 +1,23 @@
 import { body } from "express-validator";
 
-const createTeacherValidator = [
-  body("fullName").notEmpty().withMessage("Full name is required"),
-  body("email").isEmail().withMessage("Valid email is required"),
-  body("password")
-    .isLength({ min: 6 })
-    .withMessage("Password must be at least 6 characters"),
-  body("address").optional().isString().withMessage("Address must be a string"),
+// For first-time setup or updating teacher profile
+const teacherProfileValidator = [
   body("bio").optional().isString().withMessage("Bio must be a string"),
   body("experience")
-    .notEmpty()
-    .withMessage("Experience is required")
+    .optional()
     .isInt({ min: 0 })
-    .withMessage("Experience must be a non-negative number"),
+    .withMessage("Experience must be a positive number"),
   body("availability")
-    .notEmpty()
-    .withMessage("Availability is required")
+    .optional()
     .isString()
     .withMessage("Availability must be a string"),
+  body("qualification")
+    .optional()
+    .isString()
+    .withMessage("Qualification must be a string"),
+  body("documentUrl")
+    .optional()
+    .isString()
+    .withMessage("Document URL must be a string"),
 ];
-
-export default createTeacherValidator;
+export default teacherProfileValidator;

@@ -1,7 +1,4 @@
 import { Router } from "express";
-const router = Router();
-
-import {} from "@/controllers/v1/user";
 import validate from "@/validators/Validate";
 import { loginValidator, registerUserValidator } from "@/validators/v1/auth";
 import {
@@ -9,7 +6,9 @@ import {
   registerUserController,
 } from "@/controllers/v1/auth";
 
-// Register new user
+const router = Router();
+
+// Register new user (student or teacher)
 router.post(
   "/register",
   registerUserValidator,

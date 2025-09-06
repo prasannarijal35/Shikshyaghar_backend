@@ -26,11 +26,12 @@ interface IUser {
   password: string;
   fullName: string;
   role: UserRole;
-  address?: string;
   phone?: number;
   gender?: string;
   birthYear?: number;
+  address?: string;
   slug: string;
+  profileCompleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -57,9 +58,6 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   })
   role!: UserRole;
 
-  @Column(DataType.STRING)
-  address?: string;
-
   @Column(DataType.INTEGER)
   phone?: number;
 
@@ -69,8 +67,14 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column(DataType.INTEGER)
   birthYear?: number;
 
+  @Column(DataType.STRING)
+  address?: string;
+
   @Column({ type: DataType.STRING, allowNull: false, unique: true })
   slug!: string;
+
+  @Column({ type: DataType.BOOLEAN, defaultValue: false })
+  profileCompleted!: boolean;
 
   @HasOne(() => Student)
   student?: Student;

@@ -17,14 +17,14 @@ import Grade from "./Grade.model";
 interface IStudent {
   id?: number;
   userId: number;
-  educationLevel: string;
+  educationLevel?: string;
   bio?: string;
   gradeId?: number;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-@Table({ timestamps: true, underscored: true })
+@Table({ timestamps: true, underscored: true, tableName: "students" })
 export class Student extends Model<IStudent, Optional<IStudent, "id">> {
   @PrimaryKey
   @AutoIncrement
@@ -38,8 +38,8 @@ export class Student extends Model<IStudent, Optional<IStudent, "id">> {
   @BelongsTo(() => User)
   user!: User;
 
-  @Column({ type: DataType.STRING, allowNull: false })
-  educationLevel!: string;
+  @Column({ type: DataType.STRING, allowNull: true })
+  educationLevel?: string;
 
   @Column({ type: DataType.TEXT, allowNull: true })
   bio?: string;

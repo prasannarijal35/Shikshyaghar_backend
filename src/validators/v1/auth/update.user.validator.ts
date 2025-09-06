@@ -23,20 +23,13 @@ export const updateUserValidator = [
     .withMessage("Password must be at least 6 characters long"),
 
   body("address").optional().isString().withMessage("Address must be a string"),
-
-  // Optional frontend-only fields
-  body("phone").optional().isString().withMessage("Phone must be a string"),
+  body("phone")
+    .optional({ nullable: true })
+    .isInt({ min: 0 })
+    .withMessage("Phone must be a positive number"),
   body("gender").optional().isString().withMessage("Gender must be a string"),
   body("birthYear")
-    .optional()
+    .optional({ nullable: true })
     .isInt({ min: 1900, max: new Date().getFullYear() })
     .withMessage("Enter a valid birth year"),
-  body("teachingExperience")
-    .optional()
-    .isString()
-    .withMessage("Teaching experience must be a string"),
-  body("currentlyStudying")
-    .optional()
-    .isIn(["bachelor", "master", "phd", "other", ""])
-    .withMessage("Invalid currentlyStudying value"),
 ];

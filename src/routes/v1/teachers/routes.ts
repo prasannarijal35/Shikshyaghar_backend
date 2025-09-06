@@ -1,31 +1,45 @@
+import { Router } from "express";
 import {
-  createTeacherController,
   deleteTeacherController,
   getAllTeachersController,
+  getLoggedInTeacherController,
   getTeacherByIdController,
   updateTeacherController,
+  updateTeacherProfileController,
+  createTeacherController,
 } from "@/controllers/v1/teacher";
-import uploadImageAndPdfMiddleware from "@/middlewares/multer.middleware";
 import {
   createTeacherValidator,
   updateTeacherValidator,
 } from "@/validators/v1/teacher";
-import { Router } from "express";
-import { validate } from "uuid";
-const router: Router = Router();
+import { uploadImageFileMiddleware } from "@/middlewares/multer.middleware";
+import authMiddleware from "@/middlewares/auth.middleware";
+import teacherMiddleware from "@/middlewares/teacher.middleware";
 
+const router = Router();
+
+// Admin CRUD routes
 router.post("/", createTeacherValidator, createTeacherController);
-router.put(
-  "/teacher/:id",
-  uploadImageAndPdfMiddleware().fields([
-    { name: "image", maxCount: 1 },
-    { name: "documentFile", maxCount: 1 },
-  ]),
-  updateTeacherController
-);
 router.get("/", getAllTeachersController);
 router.get("/:id", getTeacherByIdController);
-router.put("/:id", updateTeacherValidator, validate, updateTeacherController);
+router.put("/:id", updateTeacherValidator, updateTeacherController);
 router.delete("/:id", deleteTeacherController);
+
+// Teacher profile routes (for logged-in teacher)
+router.get(
+  "/profile",
+  authMiddleware,
+  teacherMiddleware,
+  getLoggedInTeacherController
+);
+
+router.put(
+  "/profile",
+  authMiddleware,
+  teacherMiddleware,
+  uploadImageFileMiddleware().single("document"),
+  updateTeacherValidator,
+  updateTeacherProfileController
+);
 
 export default router;
