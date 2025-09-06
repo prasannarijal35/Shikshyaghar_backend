@@ -25,9 +25,9 @@ router.use("/gradeSubjects", gradeSubjectRoutes);
 router.use("/grades", gradeRoutes);
 router.use("/students", StudentRoutes);
 router.use("/teachers", TeacherRoutes);
-router.use("/teacherSubject", teacherSubjectRoutes);
+router.use("/teacherSubjects", teacherSubjectRoutes);
 router.use("/subscriptions", subscriptionRoutes);
 router.use("/payments", payment);
-router.use("/liveclass", liveClassRoutes);
+router.use("/liveclasses", liveClassRoutes);
 
 export default router;

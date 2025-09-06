@@ -12,6 +12,6 @@ const router = express.Router();
 router.post("/", validate, create);
 router.get("/", validate, getAll);
 router.delete("/:id", validate, remove);
-router.get("/:id", validate, update);
+router.put("/:id", validate, update);
 
 export default router;

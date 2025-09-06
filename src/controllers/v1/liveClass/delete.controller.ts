@@ -7,7 +7,7 @@ import { Role } from "@/enums";
 interface AuthRequest extends Request {
   user?: JwtUser;
 }
-const deleteLiveClass = async (req: AuthRequest, res: Response) => {
+export const deleteLiveClass = async (req: AuthRequest, res: Response) => {
   try {
     const { id } = req.params; // class ID
     const user = req.user;
@@ -29,8 +29,8 @@ const deleteLiveClass = async (req: AuthRequest, res: Response) => {
 
     // Check role: Admin can delete anything, Teacher only own classes
     if (
-      user.role === Role.TEACHER &&
-      liveClass.teacherSubject.teacherId !== user.id
+      user.role === Role.TEACHER ||
+      (Role.ADMIN && liveClass.teacherSubject.teacherId !== user.id)
     ) {
       return res.status(403).json({
         status: "error",

@@ -1,17 +1,14 @@
 import { Request, Response } from "express";
 import {
   LiveClass,
+  Teacher,
   TeacherSubject,
   GradeSubject,
   Grade,
   Subject,
-  Teacher,
 } from "@/models";
 import { ClassStatus } from "@/enums";
-
-// Import JwtUser and Role types
 import { JwtUser } from "@/types/express";
-import { Role } from "@/enums";
 
 // AuthRequest interface includes logged-in teacher info
 interface AuthRequest extends Request {
@@ -20,12 +17,25 @@ interface AuthRequest extends Request {
 
 export const createLiveClass = async (req: AuthRequest, res: Response) => {
   try {
-    const { zoomLink, startTime, duration, teacherSubjectId } = req.body;
-    const teacherId = req.user?.id;
+    const { meetingLink, startTime, duration, teacherSubjectId } = req.body;
 
-    // Validate teacherSubject exists and belongs to logged-in teacher
+    // Step 1: Ensure user is logged in
+    if (!req.user) {
+      return res.status(401).json({ status: "error", message: "Unauthorized" });
+    }
+
+    // Step 2: Get teacher record for the logged-in user
+    const teacher = await Teacher.findOne({ where: { userId: req.user.id } });
+    if (!teacher) {
+      return res.status(403).json({
+        status: "error",
+        message: "Teacher profile not found for this user",
+      });
+    }
+
+    // Step 3: Validate that the teacher owns this subject
     const teacherSubject = await TeacherSubject.findOne({
-      where: { id: teacherSubjectId, teacherId },
+      where: { id: teacherSubjectId, teacherId: teacher.id },
       include: [
         { model: Teacher },
         { model: GradeSubject, include: [Grade, Subject] },
@@ -39,15 +49,15 @@ export const createLiveClass = async (req: AuthRequest, res: Response) => {
       });
     }
 
-    // Create live class
+    // Step 4: Create live class
     const liveClass = await LiveClass.create({
-      zoomLink,
+      meetingLink,
       startTime,
       duration,
       teacherSubjectId,
     });
 
-    // Compute class status
+    // Step 5: Compute status
     const now = new Date();
     const start = new Date(liveClass.startTime);
     const end = new Date(start.getTime() + liveClass.duration * 60000);
@@ -57,7 +67,7 @@ export const createLiveClass = async (req: AuthRequest, res: Response) => {
     else if (now > end) status = ClassStatus.Completed;
     else status = ClassStatus.Live;
 
-    // Fetch full class with relations
+    // Step 6: Fetch full live class with relations
     const fullLiveClass = await LiveClass.findByPk(liveClass.id, {
       include: [
         {

@@ -1,22 +1,78 @@
-// src/routes/v1/liveClassRoutes.ts
-import { Router } from "express";
-
+import {
+  createLiveClass,
+  deleteLiveClass,
+  getAllLiveClasses,
+  getStudentLiveClasses,
+  getTeacherLiveClasses,
+} from "@/controllers/v1/liveClass";
+import { updateLiveClass } from "@/controllers/v1/liveClass/update.controller";
+import { Role } from "@/enums";
 import authMiddleware from "@/middlewares/auth.middleware";
 import checkRole from "@/middlewares/checkRole.middleware";
-import { Role } from "@/enums";
-import { createLiveClass } from "@/controllers/v1/liveClass/create.controller";
-import { getLiveClasses } from "@/controllers/v1/liveClass";
+import {
+  createLiveClassValidation,
+  deleteLiveClassValidator,
+  getAllLiveClassesValidation,
+  updateLiveClassValidator,
+} from "@/validators/v1/class";
+
+import { Router } from "express";
+import validate from "@/validators/Validate";
 
 const router = Router();
 
-// Teachers can create a live class
 router.post(
-  "/",
-  //  authMiddleware, checkRole(Role.TEACHER),
+  "/teacher",
+  authMiddleware,
+  checkRole(Role.TEACHER),
+  createLiveClassValidation,
+  validate,
   createLiveClass
 );
 
-// Students can see their upcoming classes
-router.get("/student", authMiddleware, checkRole(Role.STUDENT), getLiveClasses);
+router.get(
+  "/admin",
+  authMiddleware,
+  checkRole(Role.ADMIN),
+  getAllLiveClassesValidation,
+  validate,
+  getAllLiveClasses
+);
+
+router.get(
+  "/teacher",
+  authMiddleware,
+  checkRole(Role.TEACHER),
+  getAllLiveClassesValidation,
+  validate,
+  getTeacherLiveClasses
+);
+
+router.get(
+  "/student",
+  authMiddleware,
+  checkRole(Role.STUDENT),
+  getAllLiveClassesValidation,
+  validate,
+  getStudentLiveClasses
+);
+
+router.delete(
+  "/:id",
+  authMiddleware,
+  checkRole(Role.ADMIN),
+  deleteLiveClassValidator,
+  validate,
+  deleteLiveClass
+);
+
+router.put(
+  "/:id",
+  authMiddleware,
+  checkRole(Role.ADMIN),
+  updateLiveClassValidator,
+  validate,
+  updateLiveClass
+);
 
 export default router;
