@@ -6,16 +6,52 @@ import {
   Grade,
   Subject,
   Teacher,
+  Subscription,
 } from "@/models";
 import { ClassStatus } from "@/enums";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
+import { JwtUser } from "@/types/express";
 
-export const getLiveClasses = async (req: Request, res: Response) => {
+interface AuthRequest extends Request {
+  user?: JwtUser;
+}
+
+export const getStudentLiveClasses = async (
+  req: AuthRequest,
+  res: Response
+) => {
   try {
-    const { grade, status, sortBy } = req.query; // receive filters & sort from query
+    const studentId = req.user?.id;
+    if (!studentId) {
+      return res.status(401).json({ status: "error", message: "Unauthorized" });
+    }
+
     const now = new Date();
 
-    // Fetch all classes with relations
+    // 1. Get student subscriptions
+    const subscriptions = await Subscription.findAll({
+      where: {
+        studentId,
+        status: SubscriptionStatus.ACTIVE,
+      },
+    });
+
+    if (!subscriptions.length) {
+      return res.json({ status: "success", data: [] });
+    }
+
+    // 2. Filter out expired subscriptions
+    const validSubs = subscriptions.filter((sub) => sub.endDate >= now);
+
+    const teacherSubjectIds = validSubs.map((sub) => sub.teacherSubjectId);
+
+    if (!teacherSubjectIds.length) {
+      return res.json({ status: "success", data: [] });
+    }
+
+    // 3. Fetch classes only from subscribed teacherSubjects
     const classes = await LiveClass.findAll({
+      where: { teacherSubjectId: teacherSubjectIds },
       include: [
         {
           model: TeacherSubject,
@@ -27,13 +63,14 @@ export const getLiveClasses = async (req: Request, res: Response) => {
       ],
     });
 
-    // Flatten and compute status
-    const flattenedClasses = classes.map((cls) => {
+    // 4. Transform into frontend shape
+    const formatted = classes.map((cls) => {
       const gradeName = cls.teacherSubject.gradeSubject.grade.name;
       const subjectName = cls.teacherSubject.gradeSubject.subject.name;
 
       const start = new Date(cls.startTime);
       const end = new Date(start.getTime() + cls.duration * 60000);
+
       let classStatus: ClassStatus;
       if (now < start) classStatus = ClassStatus.Upcoming;
       else if (now > end) classStatus = ClassStatus.Completed;
@@ -51,31 +88,8 @@ export const getLiveClasses = async (req: Request, res: Response) => {
       };
     });
 
-    // Apply filters
-    let filtered = flattenedClasses;
-    if (grade) filtered = filtered.filter((c) => c.grade === grade);
-    if (status) filtered = filtered.filter((c) => c.status === status);
-
-    // Apply sorting
-    if (sortBy === "grade")
-      filtered.sort((a, b) => a.grade.localeCompare(b.grade));
-    else if (sortBy === "startTime")
-      filtered.sort(
-        (a, b) =>
-          new Date(a.startTime).getTime() - new Date(b.startTime).getTime()
-      );
-    else if (sortBy === "status") {
-      const order: Record<ClassStatus, number> = {
-        Live: 0,
-        Upcoming: 1,
-        Completed: 2,
-      };
-      filtered.sort((a, b) => order[a.status] - order[b.status]);
-    }
-
-    res.json({ status: "success", data: filtered });
+    res.json({ status: "success", data: formatted });
   } catch (err: any) {
     res.status(500).json({ status: "error", message: err.message });
   }
 };
-export default getLiveClasses;

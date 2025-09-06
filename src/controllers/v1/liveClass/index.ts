@@ -1,3 +1,5 @@
 export { createLiveClass } from "./create.controller";
-export { default as deleteLiveClass } from "./delete.controller";
-export { default as getLiveClasses } from "./get.controller";
+export { getAllLiveClasses } from "./getAll.controller";
+export { getTeacherLiveClasses } from "./getTeacherClass.controller";
+export { getStudentLiveClasses } from "./getStudentClass.controller";
+export { deleteLiveClass } from "./delete.controller";

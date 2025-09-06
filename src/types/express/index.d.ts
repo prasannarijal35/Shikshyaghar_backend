@@ -1,5 +1,5 @@
+//src/types/express/index.d.ts
 import { Role } from "@/enums";
-
 export interface JwtUser {
   id: number;
   role: Role;
@@ -8,5 +8,6 @@ export interface JwtUser {
 declare module "express-serve-static-core" {
   interface Request {
     user?: JwtUser;
+    email?: string;
   }
 }
