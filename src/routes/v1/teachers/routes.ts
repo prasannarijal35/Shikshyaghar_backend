@@ -7,6 +7,7 @@ import {
   updateTeacherController,
   updateTeacherProfileController,
   createTeacherController,
+  getTeacherBySlugController, // import new controller
 } from "@/controllers/v1/teacher";
 import {
   createTeacherValidator,
@@ -24,6 +25,9 @@ router.get("/", getAllTeachersController);
 router.get("/:id", getTeacherByIdController);
 router.put("/:id", updateTeacherValidator, updateTeacherController);
 router.delete("/:id", deleteTeacherController);
+
+// New route: fetch by slug
+router.get("/slug/:slug", getTeacherBySlugController);
 
 // Teacher profile routes (for logged-in teacher)
 router.get(
