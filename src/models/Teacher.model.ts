@@ -9,10 +9,12 @@ import {
   BelongsTo,
   CreatedAt,
   UpdatedAt,
+  HasMany,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import User from "./User.model";
 import { TeacherStatus } from "@/enums";
+import TeacherSubject from "./TeacherSubject.model";
 
 interface ITeacher {
   id?: number;
@@ -67,6 +69,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
 
   @UpdatedAt
   updatedAt!: Date;
+
+  @HasMany(() => TeacherSubject)
+  teacherSubject!: TeacherSubject;
 }
 
 export default Teacher;

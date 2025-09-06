@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { User, Teacher } from "@/models";
+import { User, Teacher, TeacherSubject, GradeSubject, Subject, Grade } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 
 const getAllTeachersController = async (
@@ -13,8 +13,30 @@ const getAllTeachersController = async (
       include: [
         {
           model: Teacher,
-          as: "teacher", // Make sure this alias matches your model association
+          as: "teacher", // Make sure this alias matches your model 
+          include: [
+            {
+              model: TeacherSubject,
+              attributes: ["id"],
+              include: [
+                {
+                  model: GradeSubject,
+                  attributes: ["id"],
+                  include: [
+                    {
+                      model: Subject
+                    }
+                    ,
+                    {
+                      model: Grade,
+                    }
+                  ]
+                }
+              ],
+            }
+          ],
         },
+
       ],
       attributes: { exclude: ["password"] }, // Don't return passwords
     });
