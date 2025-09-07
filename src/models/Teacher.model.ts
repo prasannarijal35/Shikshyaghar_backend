@@ -60,7 +60,7 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   documentUrl?: string;
 
   @Column({ type: DataType.STRING, allowNull: true })
-  profilePicture?: string; // ✅ profile picture field
+  profilePicture?: string;
 
   @Column({
     type: DataType.ENUM(...Object.values(TeacherStatus)),
