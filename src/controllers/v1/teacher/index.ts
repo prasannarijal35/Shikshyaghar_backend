@@ -2,5 +2,4 @@ export { default as registerTeacherController } from "./register.teacher.control
 export { default as getAllTeachersController } from "./getAll.teacher.controller";
 export { default as getTeacherByIdController } from "./getById.teacher.controller";
 export { default as updateTeacherController } from "./update.teacher.controller";
-export { default as deleteTeacherController } from "./delete.teacher.controller";
 export { default as getTeacherBySlugController } from "./getBySlug.teacher.controller";
