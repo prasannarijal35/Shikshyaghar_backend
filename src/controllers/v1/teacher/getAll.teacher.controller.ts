@@ -1,5 +1,16 @@
 import { Request, Response, NextFunction } from "express";
+
+import {
+  User,
+  Teacher,
+  TeacherSubject,
+  GradeSubject,
+  Subject,
+  Grade,
+} from "@/models";
+
 import { User, Teacher, TeacherSubject, GradeSubject, Subject, Grade } from "@/models";
+
 import ApiResponse from "@/utils/apiResponse";
 
 const getAllTeachersController = async (
@@ -10,10 +21,26 @@ const getAllTeachersController = async (
   try {
     const teachers = await User.findAll({
       where: { role: "teacher" },
+      attributes: { exclude: ["password"] },
       include: [
         {
           model: Teacher,
+
+          as: "teacher",
+          attributes: [
+            "id",
+            "bio",
+            "experience",
+            "availability",
+            "qualification",
+            "profilePicture",
+            "status",
+            "createdAt",
+            "updatedAt",
+          ],
+
           as: "teacher", // Make sure this alias matches your model 
+
           include: [
             {
               model: TeacherSubject,
@@ -24,6 +51,19 @@ const getAllTeachersController = async (
                   attributes: ["id"],
                   include: [
                     {
+
+                      model: Subject,
+                      attributes: ["id", "name"],
+                    },
+                    {
+                      model: Grade,
+                      attributes: ["id", "name"],
+                    },
+                  ],
+                },
+              ],
+            },
+
                       model: Subject
                     }
                     ,
@@ -34,11 +74,11 @@ const getAllTeachersController = async (
                 }
               ],
             }
+
           ],
         },
 
       ],
-      attributes: { exclude: ["password"] }, // Don't return passwords
     });
 
     new ApiResponse({

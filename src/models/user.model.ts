@@ -31,7 +31,6 @@ interface IUser {
   birthYear?: number;
   address?: string;
   slug: string;
-  profileCompleted?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -72,9 +71,6 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
 
   @Column({ type: DataType.STRING, allowNull: false, unique: true })
   slug!: string;
-
-  @Column({ type: DataType.BOOLEAN, defaultValue: false })
-  profileCompleted!: boolean;
 
   @HasOne(() => Student)
   student?: Student;

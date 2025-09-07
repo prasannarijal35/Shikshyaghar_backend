@@ -10,17 +10,26 @@ import {
   getTeacherBySlugController, // import new controller
 } from "@/controllers/v1/teacher";
 import {
-  createTeacherValidator,
+  registerTeacherValidator,
   updateTeacherValidator,
 } from "@/validators/v1/teacher";
-import { uploadImageFileMiddleware } from "@/middlewares/multer.middleware";
+import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
 import authMiddleware from "@/middlewares/auth.middleware";
-import teacherMiddleware from "@/middlewares/teacher.middleware";
+
+import registerTeacherController from "@/controllers/v1/teacher/create.teacher.controller";
 
 const router = Router();
 
 // Admin CRUD routes
-router.post("/", createTeacherValidator, createTeacherController);
+router.post(
+  "/register",
+  registerTeacherValidator,
+  uploadTeacherFiles.fields([
+    { name: "profilePicture", maxCount: 1 },
+    { name: "document", maxCount: 1 },
+  ]),
+  registerTeacherController
+);
 router.get("/", getAllTeachersController);
 router.get("/:id", getTeacherByIdController);
 router.put("/:id", updateTeacherValidator, updateTeacherController);
@@ -33,17 +42,17 @@ router.get("/slug/:slug", getTeacherBySlugController);
 router.get(
   "/profile",
   authMiddleware,
-  teacherMiddleware,
+
   getLoggedInTeacherController
 );
 
-router.put(
-  "/profile",
-  authMiddleware,
-  teacherMiddleware,
-  uploadImageFileMiddleware().single("document"),
-  updateTeacherValidator,
-  updateTeacherProfileController
-);
+// router.put(
+//   "/profile",
+//   authMiddleware,
+//   teacherMiddleware,
+//   uploadImageFileMiddleware().single("document"),
+//   updateTeacherValidator,
+//   updateTeacherProfileController
+// );
 
 export default router;

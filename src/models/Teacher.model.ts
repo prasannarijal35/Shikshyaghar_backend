@@ -7,6 +7,7 @@ import {
   AutoIncrement,
   ForeignKey,
   BelongsTo,
+  HasMany,
   CreatedAt,
   UpdatedAt,
   HasMany,
@@ -23,6 +24,7 @@ interface ITeacher {
   experience?: number;
   availability?: string;
   qualification?: string;
+  profilePicture?: string;
   documentUrl?: string;
   status?: TeacherStatus;
   createdAt?: Date;
@@ -58,6 +60,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @Column({ type: DataType.STRING, allowNull: true })
   documentUrl?: string;
 
+  @Column({ type: DataType.STRING, allowNull: true })
+  profilePicture?: string; // ✅ profile picture field
+
   @Column({
     type: DataType.ENUM(...Object.values(TeacherStatus)),
     defaultValue: TeacherStatus.PENDING,
@@ -71,7 +76,11 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   updatedAt!: Date;
 
   @HasMany(() => TeacherSubject)
+
+  teacherSubjects!: TeacherSubject[];
+
   teacherSubject!: TeacherSubject;
+
 }
 
 export default Teacher;
