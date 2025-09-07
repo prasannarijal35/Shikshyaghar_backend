@@ -13,7 +13,7 @@ const registerUserController = async (
   try {
     const { fullName, email, password, role, phone } = req.body;
 
-    if (![Role.STUDENT, Role.TEACHER].includes(role)) {
+    if (![Role.STUDENT].includes(role)) {
       throw new ApiError({ status: 400, message: "Invalid role" });
     }
 
@@ -26,7 +26,6 @@ const registerUserController = async (
       role,
       phone: phone ? Number(phone) : undefined,
       slug,
-      profileCompleted: false,
     });
 
     const { password: _, ...userData } = user.get();

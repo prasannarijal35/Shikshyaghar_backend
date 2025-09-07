@@ -1,57 +1,114 @@
 import { Request, Response, NextFunction } from "express";
 import { User, Teacher } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
+import ApiError from "@/utils/apiError";
+import generateUniqueSlug from "@/utils/slugify";
+import Role from "@/enums/role";
 import sequelize from "@/config/db.config";
+import { generateFileURL } from "@/middlewares/multer.middleware";
+import { TeacherStatus } from "@/enums";
 
-const setupTeacherProfileController = async (
+const registerTeacherController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   const transaction = await sequelize.transaction();
+
   try {
-    const user = req.user as User;
-    if (!user) throw new Error("Unauthorized");
+    const {
+      fullName,
+      email,
+      password,
+      phone,
+      gender,
+      birthYear,
+      address,
+      bio,
+      experience,
+      availability,
+      qualification,
+      role,
+    } = req.body;
 
-    const { bio, experience, availability, qualification, documentUrl } =
-      req.body;
-
-    let teacher = await Teacher.findOne({ where: { userId: user.id } });
-    if (teacher) {
-      teacher.bio = bio || teacher.bio;
-      teacher.experience = experience ?? teacher.experience;
-      teacher.availability = availability || teacher.availability;
-      teacher.qualification = qualification || teacher.qualification;
-      teacher.documentUrl = documentUrl || teacher.documentUrl;
-      await teacher.save({ transaction });
-    } else {
-      teacher = await Teacher.create(
-        {
-          userId: user.id,
-          bio,
-          experience,
-          availability,
-          qualification,
-          documentUrl,
-        },
-        { transaction }
-      );
+    // Validation
+    if (!fullName || !email || !password) {
+      throw new ApiError({
+        status: 400,
+        message: "fullName, email, and password are required",
+      });
     }
 
-    user.profileCompleted = true;
-    await user.save({ transaction });
+    if (role !== Role.TEACHER) {
+      throw new ApiError({ status: 400, message: "Role must be 'teacher'" });
+    }
+
+    // Generate unique slug
+    const slug = await generateUniqueSlug({ model: User, text: fullName });
+
+    // Handle uploaded files
+    const files = req.files as {
+      profilePicture?: Express.Multer.File[];
+      document?: Express.Multer.File[];
+    };
+
+    // Ensure both files are uploaded
+    if (!files?.profilePicture?.[0] || !files?.document?.[0]) {
+      throw new ApiError({
+        status: 400,
+        message: "Both profile picture and document are required",
+      });
+    }
+
+    const profilePictureURL = generateFileURL(
+      files.profilePicture[0].filename
+    )!;
+    const documentURL = generateFileURL(files.document[0].filename)!;
+
+    // Create User
+    const user = await User.create(
+      {
+        fullName,
+        email,
+        password,
+        role: Role.TEACHER,
+        phone: phone ? Number(phone) : undefined,
+        gender,
+        birthYear: birthYear ? Number(birthYear) : undefined,
+        address,
+        slug,
+      },
+      { transaction }
+    );
+
+    // Create Teacher
+    const teacher = await Teacher.create(
+      {
+        userId: user.id,
+        bio,
+        experience: experience ? Number(experience) : undefined,
+        availability,
+        qualification,
+        profilePicture: profilePictureURL,
+        documentUrl: documentURL,
+        status: TeacherStatus.PENDING,
+      },
+      { transaction }
+    );
 
     await transaction.commit();
 
+    const { password: _, ...userData } = user.get();
+
     new ApiResponse({
-      status: 200,
-      message: "Teacher profile setup completed successfully",
-      data: { user, teacher },
+      status: 201,
+      message: "Teacher registered successfully. Waiting for admin approval.",
+      data: { user: userData, teacher },
     }).send(res);
-  } catch (error) {
+  } catch (err) {
     await transaction.rollback();
-    next(error);
+    next(err);
   }
 };
 
-export default setupTeacherProfileController;
+export default registerTeacherController;

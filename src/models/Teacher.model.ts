@@ -7,12 +7,14 @@ import {
   AutoIncrement,
   ForeignKey,
   BelongsTo,
+  HasMany,
   CreatedAt,
   UpdatedAt,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import User from "./User.model";
 import { TeacherStatus } from "@/enums";
+import TeacherSubject from "./TeacherSubject.model";
 
 interface ITeacher {
   id?: number;
@@ -21,6 +23,7 @@ interface ITeacher {
   experience?: number;
   availability?: string;
   qualification?: string;
+  profilePicture?: string;
   documentUrl?: string;
   status?: TeacherStatus;
   createdAt?: Date;
@@ -56,6 +59,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @Column({ type: DataType.STRING, allowNull: true })
   documentUrl?: string;
 
+  @Column({ type: DataType.STRING, allowNull: true })
+  profilePicture?: string; // ✅ profile picture field
+
   @Column({
     type: DataType.ENUM(...Object.values(TeacherStatus)),
     defaultValue: TeacherStatus.PENDING,
@@ -67,6 +73,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
 
   @UpdatedAt
   updatedAt!: Date;
+
+  @HasMany(() => TeacherSubject)
+  teacherSubjects!: TeacherSubject[];
 }
 
 export default Teacher;

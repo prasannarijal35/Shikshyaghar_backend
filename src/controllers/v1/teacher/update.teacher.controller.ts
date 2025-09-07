@@ -4,6 +4,8 @@ import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 import generateUniqueSlug from "@/utils/slugify";
 import sequelize from "@/config/db.config";
+import { generateFileURL } from "@/middlewares/multer.middleware";
+import { TeacherStatus } from "@/enums";
 
 const updateTeacherController = async (
   req: Request,
@@ -11,11 +13,11 @@ const updateTeacherController = async (
   next: NextFunction
 ) => {
   const transaction = await sequelize.transaction();
+
   try {
     const { id: teacherId } = req.params;
     const {
       fullName,
-      email,
       password,
       address,
       bio,
@@ -25,13 +27,37 @@ const updateTeacherController = async (
       status,
     } = req.body;
 
-    if (email)
-      throw new ApiError({ status: 400, message: "Email cannot be changed" });
-
     const teacher = await Teacher.findByPk(teacherId, { include: [User] });
-    if (!teacher || !teacher.user)
+    if (!teacher || !teacher.user) {
       throw new ApiError({ status: 404, message: "Teacher not found" });
+    }
 
+    // Handle uploaded files
+    const files = req.files as {
+      profilePicture?: Express.Multer.File[];
+      document?: Express.Multer.File[];
+    };
+
+    // Require both files if trying to update them
+    if (
+      (files?.profilePicture?.[0] && !files?.document?.[0]) ||
+      (!files?.profilePicture?.[0] && files?.document?.[0])
+    ) {
+      throw new ApiError({
+        status: 400,
+        message: "Both profile picture and document must be provided together",
+      });
+    }
+
+    const profilePictureURL = files?.profilePicture?.[0]
+      ? generateFileURL(files.profilePicture[0].filename)
+      : undefined;
+
+    const documentURL = files?.document?.[0]
+      ? generateFileURL(files.document[0].filename)
+      : undefined;
+
+    // Update User
     const userUpdates: Partial<typeof teacher.user> = {};
     if (fullName) {
       userUpdates.fullName = fullName;
@@ -46,6 +72,7 @@ const updateTeacherController = async (
 
     await teacher.user.update(userUpdates, { transaction });
 
+    // Update Teacher
     const teacherUpdates: Partial<typeof teacher> = {};
     if (bio !== undefined) teacherUpdates.bio = bio;
     if (experience !== undefined) teacherUpdates.experience = experience;
@@ -53,6 +80,8 @@ const updateTeacherController = async (
     if (qualification !== undefined)
       teacherUpdates.qualification = qualification;
     if (status !== undefined) teacherUpdates.status = status;
+    if (profilePictureURL) teacherUpdates.profilePicture = profilePictureURL;
+    if (documentURL) teacherUpdates.documentUrl = documentURL;
 
     await teacher.update(teacherUpdates, { transaction });
     await transaction.commit();
