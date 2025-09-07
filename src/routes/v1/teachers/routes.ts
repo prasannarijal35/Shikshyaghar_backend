@@ -2,21 +2,17 @@ import { Router } from "express";
 import {
   deleteTeacherController,
   getAllTeachersController,
-  getLoggedInTeacherController,
   getTeacherByIdController,
   updateTeacherController,
-  updateTeacherProfileController,
-  createTeacherController,
-  getTeacherBySlugController, // import new controller
+  getTeacherBySlugController,
 } from "@/controllers/v1/teacher";
 import {
   registerTeacherValidator,
   updateTeacherValidator,
 } from "@/validators/v1/teacher";
 import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
-import authMiddleware from "@/middlewares/auth.middleware";
 
-import registerTeacherController from "@/controllers/v1/teacher/create.teacher.controller";
+import registerTeacherController from "@/controllers/v1/teacher/register.teacher.controller";
 
 const router = Router();
 
@@ -39,12 +35,6 @@ router.delete("/:id", deleteTeacherController);
 router.get("/slug/:slug", getTeacherBySlugController);
 
 // Teacher profile routes (for logged-in teacher)
-router.get(
-  "/profile",
-  authMiddleware,
-
-  getLoggedInTeacherController
-);
 
 // router.put(
 //   "/profile",

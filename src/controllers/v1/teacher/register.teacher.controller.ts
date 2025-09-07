@@ -72,7 +72,7 @@ const registerTeacherController = async (
         email,
         password,
         role: Role.TEACHER,
-        phone: phone ? Number(phone) : undefined,
+        phone: phone ? String(phone) : undefined,
         gender,
         birthYear: birthYear ? Number(birthYear) : undefined,
         address,

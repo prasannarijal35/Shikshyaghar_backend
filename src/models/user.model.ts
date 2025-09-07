@@ -26,7 +26,7 @@ interface IUser {
   password: string;
   fullName: string;
   role: UserRole;
-  phone?: number;
+  phone?: string;
   gender?: string;
   birthYear?: number;
   address?: string;
@@ -54,11 +54,12 @@ export class User extends Model<IUser, Optional<IUser, "id">> {
   @Column({
     type: DataType.ENUM(...Object.values(Role)),
     allowNull: false,
+    defaultValue: Role.STUDENT,
   })
   role!: UserRole;
 
-  @Column(DataType.INTEGER)
-  phone?: number;
+  @Column(DataType.STRING)
+  phone?: string;
 
   @Column(DataType.STRING)
   gender?: string;
