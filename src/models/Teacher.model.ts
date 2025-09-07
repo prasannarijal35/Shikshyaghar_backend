@@ -10,7 +10,6 @@ import {
   HasMany,
   CreatedAt,
   UpdatedAt,
-  HasMany,
 } from "sequelize-typescript";
 import { Optional } from "sequelize";
 import User from "./User.model";
@@ -76,11 +75,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   updatedAt!: Date;
 
   @HasMany(() => TeacherSubject)
-
   teacherSubjects!: TeacherSubject[];
 
   teacherSubject!: TeacherSubject;
-
 }
 
 export default Teacher;

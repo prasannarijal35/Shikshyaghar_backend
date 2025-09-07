@@ -1,5 +1,4 @@
 import { Request, Response, NextFunction } from "express";
-
 import {
   User,
   Teacher,
@@ -8,9 +7,6 @@ import {
   Subject,
   Grade,
 } from "@/models";
-
-import { User, Teacher, TeacherSubject, GradeSubject, Subject, Grade } from "@/models";
-
 import ApiResponse from "@/utils/apiResponse";
 
 const getAllTeachersController = async (
@@ -25,8 +21,7 @@ const getAllTeachersController = async (
       include: [
         {
           model: Teacher,
-
-          as: "teacher",
+          as: "teacher", // Must match your association alias
           attributes: [
             "id",
             "bio",
@@ -38,9 +33,6 @@ const getAllTeachersController = async (
             "createdAt",
             "updatedAt",
           ],
-
-          as: "teacher", // Make sure this alias matches your model 
-
           include: [
             {
               model: TeacherSubject,
@@ -51,7 +43,6 @@ const getAllTeachersController = async (
                   attributes: ["id"],
                   include: [
                     {
-
                       model: Subject,
                       attributes: ["id", "name"],
                     },
@@ -63,21 +54,8 @@ const getAllTeachersController = async (
                 },
               ],
             },
-
-                      model: Subject
-                    }
-                    ,
-                    {
-                      model: Grade,
-                    }
-                  ]
-                }
-              ],
-            }
-
           ],
         },
-
       ],
     });
 

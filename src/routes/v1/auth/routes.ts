@@ -1,22 +1,22 @@
 import { Router } from "express";
 import validate from "@/validators/Validate";
-import { loginValidator, registerUserValidator } from "@/validators/v1/auth";
+import { loginValidator, registerStudentValidator } from "@/validators/v1/auth";
 import {
   loginUserController,
-  registerUserController,
+  registerStudentController,
 } from "@/controllers/v1/auth";
 
 const router = Router();
 
-// Register new user (student or teacher)
+// Register new student
 router.post(
   "/register",
-  registerUserValidator,
+  registerStudentValidator,
   validate,
-  registerUserController
+  registerStudentController
 );
 
-// Login user
+// Login user (student or teacher)
 router.post("/login", loginValidator, validate, loginUserController);
 
 export default router;

@@ -1,7 +1,7 @@
 import { body } from "express-validator";
 import Role from "@/enums/role";
 
-export const updateUserValidator = [
+const updateUserValidator = [
   body("role")
     .optional()
     .isIn([Role.STUDENT, Role.TEACHER])
@@ -33,3 +33,4 @@ export const updateUserValidator = [
     .isInt({ min: 1900, max: new Date().getFullYear() })
     .withMessage("Enter a valid birth year"),
 ];
+export default updateUserValidator;
