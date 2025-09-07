@@ -9,6 +9,7 @@ import {
   Grade,
   Subject,
 } from "@/models";
+import SubscriptionStatus from "@/enums/subscriptionStatus";
 
 type AuthenticatedRequest = Request & { user?: { id: number; role: string } };
 
@@ -25,9 +26,17 @@ const getAllStudentSubscriptions = async (
       }).send(res);
     }
 
-    // Fetch only subscriptions for the logged-in student
+    // Extract optional status filter
+    const { status } = req.query as { status?: SubscriptionStatus | "ALL" };
+    const where: any = { studentId: student.id };
+
+    if (status && status !== "ALL") {
+      where.status = status;
+    }
+
+    // Fetch subscriptions for the logged-in student
     const subscriptions = await Subscription.findAll({
-      where: { studentId: student.id },
+      where,
       order: [["createdAt", "DESC"]],
       include: [
         {
@@ -59,10 +68,29 @@ const getAllStudentSubscriptions = async (
       ],
     });
 
+    // Auto-update expired subscriptions
+    const now = new Date();
+    for (const sub of subscriptions) {
+      if (
+        sub.endDate &&
+        sub.endDate < now &&
+        sub.status !== SubscriptionStatus.EXPIRED
+      ) {
+        sub.status = SubscriptionStatus.EXPIRED;
+        await sub.save();
+      }
+    }
+
+    // Format response
     const formatted = subscriptions.map((sub) => ({
       id: sub.id,
       studentId: sub.studentId,
       teacherSubjectId: sub.teacherSubjectId,
+
+      // full nested object for frontend
+      teacherSubject: sub.teacherSubject || null,
+
+      // flat convenience fields
       teacherId: sub.teacherSubject?.teacher?.id || null,
       teacherName: sub.teacherSubject?.teacher?.user?.fullName || null,
       teacherEmail: sub.teacherSubject?.teacher?.user?.email || null,
@@ -73,7 +101,7 @@ const getAllStudentSubscriptions = async (
       subjectId: sub.teacherSubject?.gradeSubject?.subject?.id || null,
       subjectName: sub.teacherSubject?.gradeSubject?.subject?.name || null,
       price: sub.teacherSubject?.gradeSubject?.price || null,
-      duration: sub.teacherSubject?.duration || null,
+      duration: sub.duration,
       startDate: sub.startDate,
       endDate: sub.endDate,
       status: sub.status,

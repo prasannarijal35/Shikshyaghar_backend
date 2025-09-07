@@ -6,17 +6,19 @@ import {
   getAll,
   updateSubscription,
   remove,
+  getByIdStudent,
 } from "@/controllers/v1/subscription";
 
 import {
   createSubscriptionValidator,
   updateSubscriptionValidator,
 } from "@/validators/v1/subscription";
+
 import authMiddleware from "@/middlewares/auth.middleware";
 
 const router: Router = Router();
 
-// All routes tha t require authentication use authMiddleware
+// Create subscription
 router.post(
   "/",
   authMiddleware,
@@ -25,8 +27,12 @@ router.post(
   createSubscription
 );
 
+// Get all subscriptions (admin/teacher view)
 router.get("/", authMiddleware, getAll);
 
+// Get subscriptions for a particular student
+router.get("/student", authMiddleware, getByIdStudent);
+// Update subscription
 router.put(
   "/:id",
   authMiddleware,
@@ -35,6 +41,7 @@ router.put(
   updateSubscription
 );
 
+// Delete subscription
 router.delete("/:id", authMiddleware, validate, remove);
 
 export default router;
