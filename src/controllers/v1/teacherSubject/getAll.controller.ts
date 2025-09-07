@@ -1,13 +1,22 @@
 import { Request, Response } from "express";
-import { TeacherSubject } from "@/models";
+import { TeacherSubject, GradeSubject, Grade, Subject } from "@/models";
 import { ApiResponse } from "@/utils";
 
 // GET /teacher-assignments
-const get = async (_req: Request, res: Response) => {
+const getAll = async (_req: Request, res: Response) => {
   try {
     const assignments = await TeacherSubject.findAll({
       order: [["createdAt", "DESC"]],
-      include: ["teacher", "gradeSubject"], // optional: include related models
+      include: [
+        "teacher",
+        {
+          model: GradeSubject,
+          include: [
+            { model: Grade, as: "grade" },
+            { model: Subject, as: "subject" },
+          ],
+        },
+      ],
     });
 
     return new ApiResponse({
@@ -25,4 +34,4 @@ const get = async (_req: Request, res: Response) => {
   }
 };
 
-export default get;
+export default getAll;
