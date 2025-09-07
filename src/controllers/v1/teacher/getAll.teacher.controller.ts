@@ -15,13 +15,15 @@ const getAllTeachersController = async (
   next: NextFunction
 ) => {
   try {
+    const { gender, experience, gradeId, subjectId } = req.query;
+
     const teachers = await User.findAll({
       where: { role: "teacher" },
       attributes: { exclude: ["password"] },
       include: [
         {
           model: Teacher,
-          as: "teacher", // Must match your association alias
+          as: "teacher",
           attributes: [
             "id",
             "bio",
@@ -33,6 +35,10 @@ const getAllTeachersController = async (
             "createdAt",
             "updatedAt",
           ],
+          where: {
+            ...(gender ? { gender } : {}),
+            ...(experience ? { experience: { $gte: experience } } : {}),
+          },
           include: [
             {
               model: TeacherSubject,
@@ -41,15 +47,16 @@ const getAllTeachersController = async (
                 {
                   model: GradeSubject,
                   attributes: ["id"],
+                  where:
+                    gradeId || subjectId
+                      ? {
+                          ...(gradeId ? { gradeId } : {}),
+                          ...(subjectId ? { subjectId } : {}),
+                        }
+                      : undefined,
                   include: [
-                    {
-                      model: Subject,
-                      attributes: ["id", "name"],
-                    },
-                    {
-                      model: Grade,
-                      attributes: ["id", "name"],
-                    },
+                    { model: Subject, attributes: ["id", "name"] },
+                    { model: Grade, attributes: ["id", "name"] },
                   ],
                 },
               ],
