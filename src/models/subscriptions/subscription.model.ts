@@ -19,7 +19,7 @@ interface ISubscription {
   teacherSubjectId: number;
   startDate?: Date;
   endDate?: Date;
-  duration: number; // months
+  duration: number;
   status?: SubscriptionStatus;
   createdAt?: Date;
   updatedAt?: Date;
@@ -49,7 +49,7 @@ class Subscription extends Model<
   studentId!: number;
 
   @BelongsTo(() => User)
-  student?: User; // optional for eager loading
+  student?: User;
 
   @ForeignKey(() => TeacherSubject)
   @Column({
@@ -59,7 +59,7 @@ class Subscription extends Model<
   teacherSubjectId!: number;
 
   @BelongsTo(() => TeacherSubject)
-  teacherSubject?: TeacherSubject; // optional for eager loading
+  teacherSubject?: TeacherSubject;
 
   @Column({
     type: DataType.DATE,

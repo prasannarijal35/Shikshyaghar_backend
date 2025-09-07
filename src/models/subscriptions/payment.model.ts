@@ -13,9 +13,9 @@ import { PaymentMethod, PaymentStatus } from "@/enums";
 
 interface IPayment {
   id?: number;
-  amount: number; // Total amount (price × duration)
-  price: number; // Price per month from TeacherSubject
-  subscriptionId: number; // Reference to Subscription
+  amount: number;
+  price: number;
+  subscriptionId: number;
   payerId: number; // Student who made payment (same as subscription.studentId)
   paymentMethod: PaymentMethod; // KHALTI, ESEWA, etc.
   status: PaymentStatus; // PENDING, COMPLETED, FAILED
@@ -61,7 +61,7 @@ class Payment extends Model<IPayment> {
   })
   subscriptionId!: number;
 
-  @BelongsTo(() => Subscription)
+  @BelongsTo(() => Subscription, "subscriptionId")
   subscription!: Subscription;
 
   @ForeignKey(() => User)
@@ -90,11 +90,19 @@ class Payment extends Model<IPayment> {
 
   @Column({
     type: DataType.STRING,
+    allowNull: false,
+    unique: true,
+    comment: "Unique payment ID from payment gateway",
+  })
+  uId!: string;
+
+  @Column({
+    type: DataType.STRING,
     allowNull: true,
     unique: true,
-    comment: "Payment gateway transaction ID (e.g., Khalti pidx)",
+    comment: "Transaction ID for this payment",
   })
-  transactionId!: string;
+  transactionId!: string | null;
 
   @Column({
     type: DataType.DATE,

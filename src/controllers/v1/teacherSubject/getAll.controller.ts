@@ -1,20 +1,29 @@
+// src/controllers/teacherSubjectController.ts
 import { Request, Response } from "express";
-import { TeacherSubject, GradeSubject, Grade, Subject } from "@/models";
+import { TeacherSubject, Teacher, User, GradeSubject } from "@/models";
 import { ApiResponse } from "@/utils";
 
 // GET /teacher-assignments
-const getAll = async (_req: Request, res: Response) => {
+const getAllTeacherSubjects = async (_req: Request, res: Response) => {
   try {
     const assignments = await TeacherSubject.findAll({
       order: [["createdAt", "DESC"]],
       include: [
-        "teacher",
+        {
+          model: Teacher,
+          as: "teacher",
+          include: [
+            {
+              model: User,
+              as: "user",
+              attributes: ["id", "fullName", "email", "role", "slug"],
+            },
+          ],
+        },
         {
           model: GradeSubject,
-          include: [
-            { model: Grade, as: "grade" },
-            { model: Subject, as: "subject" },
-          ],
+          as: "gradeSubject",
+          attributes: ["id", "gradeId", "subjectId", "price"],
         },
       ],
     });
@@ -25,6 +34,7 @@ const getAll = async (_req: Request, res: Response) => {
       data: assignments,
     }).send(res);
   } catch (error) {
+    console.error("Error fetching teacher-subject assignments:", error);
     return new ApiResponse({
       status: 500,
       message: "Failed to fetch teacher-subject assignments.",
@@ -34,4 +44,4 @@ const getAll = async (_req: Request, res: Response) => {
   }
 };
 
-export default getAll;
+export default getAllTeacherSubjects;

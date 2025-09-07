@@ -16,6 +16,10 @@ interface ITeacherSubject {
   id?: number;
   teacherId: number;
   gradeSubjectId: number;
+  startTime: Date;
+  duration: number;
+  meetinglink: string;
+  description?: string;
   price?: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -68,7 +72,33 @@ class TeacherSubject extends Model<
   gradeSubject!: GradeSubject;
 
   @Column({
+    type: DataType.DATE,
+    allowNull: false,
+  })
+  startTime!: Date;
+
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+    comment: "Duration in minutes",
+  })
+  duration!: number;
+
+  @Column({
+    type: DataType.STRING,
+    allowNull: false,
+  })
+  meetinglink!: string;
+
+  @Column({
+    type: DataType.TEXT,
+    allowNull: true,
+  })
+  description?: string;
+
+  @Column({
     type: DataType.FLOAT,
+    allowNull: true,
     defaultValue: 0,
   })
   price?: number;

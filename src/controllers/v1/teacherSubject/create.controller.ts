@@ -4,9 +4,24 @@ import { Request, Response } from "express";
 import { TeacherSubject, Teacher, GradeSubject } from "@/models";
 import sequelize from "@/config/db.config";
 
+// Strict type for bulkCreate
+interface TeacherSubjectInputForBulkCreate {
+  teacherId: number;
+  gradeSubjectId: number;
+  price: number;
+  startTime: Date;
+  duration: number;
+  meetinglink: string;
+  description?: string;
+}
+
 interface GradeSubjectInput {
   gradeSubjectId: number;
   price?: number;
+  startTime: string; // ISO string, required
+  duration: number; // required
+  meetinglink: string; // required
+  description?: string;
 }
 
 const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
@@ -34,15 +49,12 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 3️⃣ Validate each assignment and prepare for bulkCreate
+    // 3️⃣ Validate assignments and prepare for bulkCreate
     const invalidAssignments: string[] = [];
-    const preparedAssignments: Array<{
-      teacherId: number;
-      gradeSubjectId: number;
-      price: number;
-    }> = [];
+    const preparedAssignments: TeacherSubjectInputForBulkCreate[] = [];
 
     for (const a of assignments) {
+      // Validate gradeSubjectId
       if (!a.gradeSubjectId || typeof a.gradeSubjectId !== "number") {
         invalidAssignments.push(`Invalid gradeSubjectId: ${a.gradeSubjectId}`);
         continue;
@@ -54,7 +66,14 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
         continue;
       }
 
-      // Set price: if teacher did not provide, use base price
+      // Validate required fields
+      if (!a.startTime || !a.duration || !a.meetinglink) {
+        invalidAssignments.push(
+          `Missing required fields for gradeSubjectId ${a.gradeSubjectId}. startTime, duration, and meetinglink are required.`
+        );
+        continue;
+      }
+
       let price = a.price ?? gradeSubject.price;
 
       // Ensure price is within ±10% of base price
@@ -71,6 +90,10 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
         teacherId,
         gradeSubjectId: a.gradeSubjectId,
         price,
+        startTime: new Date(a.startTime),
+        duration: a.duration,
+        meetinglink: a.meetinglink,
+        description: a.description,
       });
     }
 
@@ -104,12 +127,16 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
 
     await t.commit();
 
-    // ✅ Map 'id' to 'teacherSubjectId' for frontend/payment API
+    // ✅ Map 'id' to 'teacherSubjectId' for frontend
     const createdWithTeacherSubjectId = created.map((item) => ({
       teacherSubjectId: item.id,
       teacherId: item.teacherId,
       gradeSubjectId: item.gradeSubjectId,
       price: item.price,
+      startTime: item.startTime,
+      duration: item.duration,
+      meetinglink: item.meetinglink,
+      description: item.description,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,
     }));
