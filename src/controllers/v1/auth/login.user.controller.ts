@@ -14,23 +14,41 @@ const loginUserController = async (
 ) => {
   try {
     const { email, password } = req.body;
-    if (!email || !password)
+    if (!email || !password) {
       return res
         .status(400)
-        .json({ message: "Email and password are required" });
+        .json({ success: false, message: "Email and password are required" });
+    }
 
     const user = await User.findOne({ where: { email } });
-    if (!user) return res.status(401).json({ message: "Invalid credentials" });
+    if (!user) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
 
     const isMatch = await user.comparePassword(password);
-    if (!isMatch)
-      return res.status(401).json({ message: "Invalid credentials" });
+    if (!isMatch) {
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid credentials" });
+    }
 
-    let roleData = null;
-    if (user.role === Role.STUDENT)
+    let roleData: any = null;
+
+    if (user.role === Role.STUDENT) {
       roleData = await Student.findOne({ where: { userId: user.id } });
-    else if (user.role === Role.TEACHER)
+    } else if (user.role === Role.TEACHER) {
       roleData = await Teacher.findOne({ where: { userId: user.id } });
+
+      // Block login if teacher is not approved
+      if (roleData && roleData.status !== "APPROVED") {
+        return res.status(403).json({
+          success: false,
+          message: "Your account is pending verification by admin",
+        });
+      }
+    }
 
     const token = jwt.sign({ userId: user.id, role: user.role }, JWT_SECRET, {
       expiresIn: "7d",
