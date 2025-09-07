@@ -1,3 +1,5 @@
+// src/models/TeacherSubject.model.ts
+
 import {
   Table,
   Column,
@@ -28,7 +30,7 @@ interface ITeacherSubject {
 @Table({
   tableName: "teacher_subjects",
   timestamps: true,
-  underscored: true,
+  underscored: true, // converts camelCase to snake_case in DB
   indexes: [
     {
       unique: true,
@@ -74,6 +76,7 @@ class TeacherSubject extends Model<
   @Column({
     type: DataType.DATE,
     allowNull: false,
+    field: "start_time", // maps startTime in model → start_time in DB
   })
   startTime!: Date;
 
@@ -104,9 +107,11 @@ class TeacherSubject extends Model<
   price?: number;
 
   @CreatedAt
+  @Column({ field: "created_at" })
   createdAt!: Date;
 
   @UpdatedAt
+  @Column({ field: "updated_at" })
   updatedAt!: Date;
 }
 
