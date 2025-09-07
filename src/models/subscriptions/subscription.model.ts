@@ -76,14 +76,14 @@ class Subscription extends Model<
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    validate: { isIn: [[1, 3, 6]] }, // only 1,3,6 months
+    validate: { isIn: [[1, 2, 3, 4, 5, 6, 4, 5, 6, 7, 8, 9, 10, 11]] },
   })
   duration!: number;
 
   @Column({
     type: DataType.ENUM(...Object.values(SubscriptionStatus)),
     allowNull: false,
-    defaultValue: SubscriptionStatus.ACTIVE,
+    defaultValue: SubscriptionStatus.PENDING,
   })
   status!: SubscriptionStatus;
 
@@ -96,8 +96,10 @@ class Subscription extends Model<
   // Automatically set startDate and endDate on creation
   @BeforeCreate
   static setDates(instance: Subscription) {
-    if (![1, 3, 6].includes(instance.duration)) {
-      throw new Error("Invalid duration. Must be 1, 3, or 6 months.");
+    if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(instance.duration)) {
+      throw new Error(
+        "Invalid duration. Must be 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 months."
+      );
     }
 
     if (!instance.startDate) {
