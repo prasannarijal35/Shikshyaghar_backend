@@ -1,9 +1,9 @@
 import { Request, Response, NextFunction } from "express";
-import { User, Teacher } from "@/models";
+import { User, Teacher, TeacherSubject, GradeSubject, Grade, Subject } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 
-export const getTeacherBySlugController = async (
+const getTeacherBySlugController = async (
   req: Request,
   res: Response,
   next: NextFunction
@@ -18,6 +18,39 @@ export const getTeacherBySlugController = async (
         {
           model: Teacher,
           as: "teacher",
+          attributes: [
+            "id",
+            "bio",
+            "experience",
+            "availability",
+            "qualification",
+            "profilePicture",
+            "status",
+            "createdAt",
+            "updatedAt",
+          ],
+          include: [
+            {
+              model: TeacherSubject,
+              attributes: ["id"],
+              include: [
+                {
+                  model: GradeSubject,
+                  attributes: ["id"],
+                  include: [
+                    {
+                      model: Subject,
+                      attributes: ["id", "name"],
+                    },
+                    {
+                      model: Grade,
+                      attributes: ["id", "name"],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
         },
       ],
     });

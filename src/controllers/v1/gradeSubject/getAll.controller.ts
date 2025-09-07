@@ -19,7 +19,7 @@ const getAllSubjectGrades = async (req: Request, res: Response) => {
       },
       subject: {
         id: record.subject?.id,
-        name: record.subject?.name,
+        name: record.subject?.name
       },
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
