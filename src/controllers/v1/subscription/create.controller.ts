@@ -12,14 +12,11 @@ const createSubscription = async (
   next: NextFunction
 ) => {
   try {
-    //  Check if user is logged in
     const student = req.user;
     if (!student)
       return res.status(401).json({
         error: "Unauthorized: You must be logged in to perform this action.",
       });
-
-    //  Check if role is student
     if (student.role !== Role.STUDENT)
       return res.status(403).json({
         error: "Forbidden: Only students can create subscriptions.",

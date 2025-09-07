@@ -1,35 +1,43 @@
-// src/controllers/subscription/updateSubscriptionController.ts
 import { Request, Response, NextFunction } from "express";
 import { Subscription, TeacherSubject } from "@/models";
 import SubscriptionStatus from "@/enums/subscriptionStatus";
 
+type AuthenticatedRequest = Request & { user?: { id: number; role: string } };
+
 const updateSubscription = async (
-  req: Request,
+  req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
   try {
     const studentId = req.user?.id;
-    if (!studentId) return res.status(401).json({ error: "Unauthorized" });
+    if (!studentId) {
+      return res
+        .status(401)
+        .json({ error: "Unauthorized: You must be logged in." });
+    }
 
     const { id } = req.params; // subscriptionId from route
     const { teacherSubjectId, duration, status } = req.body;
 
+    // Fetch subscription for the logged-in student
     const subscription = await Subscription.findOne({
       where: { id, studentId },
     });
-    if (!subscription)
-      return res.status(404).json({ error: "Subscription not found" });
+    if (!subscription) {
+      return res.status(404).json({ error: "Subscription not found." });
+    }
 
-    // If teacherSubjectId is being updated, validate
+    // Update teacherSubjectId if provided
     if (teacherSubjectId) {
       const teacherSubject = await TeacherSubject.findByPk(teacherSubjectId);
-      if (!teacherSubject)
-        return res.status(404).json({ error: "TeacherSubject not found" });
+      if (!teacherSubject) {
+        return res.status(404).json({ error: "TeacherSubject not found." });
+      }
       subscription.teacherSubjectId = teacherSubjectId;
     }
 
-    // If duration is updated, recalc endDate
+    // Update duration and recalc endDate
     if (duration) {
       subscription.duration = duration;
       const startDate = subscription.startDate || new Date();
@@ -38,16 +46,21 @@ const updateSubscription = async (
       subscription.endDate = endDate;
     }
 
-    // If status update is allowed (only certain values)
+    // Update status only if valid
     if (status && Object.values(SubscriptionStatus).includes(status)) {
       subscription.status = status;
     }
 
     await subscription.save();
 
-    res.status(200).json({ message: "Subscription updated", subscription });
-  } catch (err) {
-    next(err);
+    return res.status(200).json({
+      message: "Subscription updated successfully.",
+      subscription,
+    });
+  } catch (error) {
+    console.error("Update subscription error:", error);
+    next(error);
   }
 };
+
 export default updateSubscription;

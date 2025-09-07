@@ -4,18 +4,23 @@ import {
   Subscription,
   TeacherSubject,
   GradeSubject,
-  Payment,
+  Teacher,
   User,
+  Payment,
 } from "@/models";
 import { PaymentMethod, PaymentStatus } from "@/enums";
 import { createKhaltiPaymentURL } from "@/utils";
 
 interface CreatePaymentRequestBody {
   subscriptionId: number;
+  paymentMethod?: PaymentMethod;
 }
 
 const createPayment = async (req: Request, res: Response) => {
-  const { subscriptionId }: CreatePaymentRequestBody = req.body;
+  const {
+    subscriptionId,
+    paymentMethod = PaymentMethod.KHALTI,
+  }: CreatePaymentRequestBody = req.body;
 
   if (!subscriptionId) {
     return res
@@ -24,12 +29,23 @@ const createPayment = async (req: Request, res: Response) => {
   }
 
   try {
-    // Fetch subscription along with TeacherSubject and GradeSubject
+    // Fetch subscription with TeacherSubject -> GradeSubject -> Teacher -> User
     const subscription = await Subscription.findByPk(subscriptionId, {
       include: [
         {
           model: TeacherSubject,
-          include: [GradeSubject],
+          include: [
+            GradeSubject,
+            {
+              model: Teacher,
+              include: [
+                {
+                  model: User,
+                  attributes: ["id", "fullName", "email", "slug"],
+                },
+              ],
+            },
+          ],
         },
       ],
     });
@@ -42,26 +58,30 @@ const createPayment = async (req: Request, res: Response) => {
     if (!student) return res.status(404).json({ error: "Student not found." });
 
     // Determine price
-    let pricePerMonth = subscription.teacherSubject?.price;
+    const pricePerMonth =
+      subscription.teacherSubject?.price ??
+      subscription.teacherSubject?.gradeSubject?.price;
+
     if (!pricePerMonth) {
-      pricePerMonth = subscription.teacherSubject?.gradeSubject?.price;
+      return res
+        .status(400)
+        .json({ error: "Price is not set for this subscription." });
     }
-    if (!pricePerMonth)
-      return res.status(404).json({ error: "Price not found." });
 
     const totalAmount = pricePerMonth * (subscription.duration || 1);
 
+    // Start transaction
     const transaction = await Payment.sequelize!.transaction();
 
     try {
-      // Create payment
+      // Create payment record
       const payment = await Payment.create(
         {
           amount: totalAmount,
           price: pricePerMonth,
           subscriptionId: subscription.id,
           payerId: subscription.studentId,
-          paymentMethod: PaymentMethod.KHALTI,
+          paymentMethod,
           status: PaymentStatus.PENDING,
           uId: uuidv4(),
           paymentDate: new Date(),
@@ -89,25 +109,31 @@ const createPayment = async (req: Request, res: Response) => {
         redirectUrl: khaltiResponse.payment_url,
         subscriptionId: subscription.id,
         paymentId: payment.id,
+        student: {
+          id: student.id,
+          fullName: student.fullName,
+          email: student.email,
+        },
+        teacher: {
+          id: subscription.teacherSubject?.teacher?.id,
+          fullName: subscription.teacherSubject?.teacher?.user?.fullName,
+          email: subscription.teacherSubject?.teacher?.user?.email,
+        },
       });
     } catch (error) {
       await transaction.rollback();
       console.error("Transaction error:", error);
-      return res
-        .status(500)
-        .json({
-          error: "Internal server error",
-          details: error instanceof Error ? error.message : error,
-        });
-    }
-  } catch (error) {
-    console.error("Controller error:", error);
-    return res
-      .status(500)
-      .json({
+      return res.status(500).json({
         error: "Internal server error",
         details: error instanceof Error ? error.message : error,
       });
+    }
+  } catch (error) {
+    console.error("Controller error:", error);
+    return res.status(500).json({
+      error: "Internal server error",
+      details: error instanceof Error ? error.message : error,
+    });
   }
 };
 

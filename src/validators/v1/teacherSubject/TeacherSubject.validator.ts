@@ -1,6 +1,6 @@
 import { body, param } from "express-validator";
 
-// Common Validators
+// ---------------- Common Validators ---------------- //
 const teacherIdValidator = body("teacherId")
   .exists({ checkFalsy: true })
   .withMessage("teacherId is required")
@@ -18,6 +18,24 @@ const priceValidator = body("price")
   .isFloat({ min: 0 })
   .withMessage("price must be a positive number");
 
+const startTimeValidator = body("startTime")
+  .exists({ checkFalsy: true })
+  .withMessage("startTime is required")
+  .isISO8601()
+  .withMessage("startTime must be a valid ISO date");
+
+const durationValidator = body("duration")
+  .exists({ checkFalsy: true })
+  .withMessage("duration is required")
+  .isInt({ gt: 0 })
+  .withMessage("duration must be a positive integer (minutes)");
+
+const meetinglinkValidator = body("meetinglink")
+  .exists({ checkFalsy: true })
+  .withMessage("meetinglink is required")
+  .isString()
+  .withMessage("meetinglink must be a string");
+
 // ID param validator (for get, update, delete)
 const idParamValidator = param("id")
   .exists({ checkFalsy: true })
@@ -25,14 +43,18 @@ const idParamValidator = param("id")
   .isInt({ gt: 0 })
   .withMessage("id must be a positive integer");
 
-// Create Validator
+// ---------------- Create Validator ---------------- //
 export const createTeacherSubjectValidator = [
   teacherIdValidator,
   gradeSubjectIdValidator,
   priceValidator,
+  startTimeValidator,
+  durationValidator,
+  meetinglinkValidator,
 ];
 
-// Update Validator (similar to create, but all fields optional except id param)
+// ---------------- Update Validator ---------------- //
+// All fields optional except id param
 export const updateTeacherSubjectValidator = [
   idParamValidator,
   body("teacherId")
@@ -43,14 +65,29 @@ export const updateTeacherSubjectValidator = [
     .optional()
     .isInt({ gt: 0 })
     .withMessage("gradeSubjectId must be a positive integer"),
-  priceValidator,
+  body("price")
+    .optional()
+    .isFloat({ min: 0 })
+    .withMessage("price must be a positive number"),
+  body("startTime")
+    .optional()
+    .isISO8601()
+    .withMessage("startTime must be a valid ISO date"),
+  body("duration")
+    .optional()
+    .isInt({ gt: 0 })
+    .withMessage("duration must be a positive integer (minutes)"),
+  body("meetinglink")
+    .optional()
+    .isString()
+    .withMessage("meetinglink must be a string"),
 ];
 
-// Get by ID Validator
+// ---------------- Get/Delete Validators ---------------- //
 export const getTeacherSubjectValidator = [idParamValidator];
-
-// Delete Validator
 export const deleteTeacherSubjectValidator = [idParamValidator];
+
+// ---------------- Export ---------------- //
 export default {
   createTeacherSubjectValidator,
   updateTeacherSubjectValidator,
