@@ -4,6 +4,7 @@ import Student from "@/models/Student.model";
 import Teacher from "@/models/Teacher.model";
 import jwt from "jsonwebtoken";
 import Role from "@/enums/role";
+import { TeacherStatus } from "@/enums"; // make sure APPROVED is here
 
 const JWT_SECRET = process.env.JWT_SECRET || "secret_key";
 
@@ -20,7 +21,15 @@ const loginUserController = async (
         .json({ success: false, message: "Email and password are required" });
     }
 
-    const user = await User.findOne({ where: { email } });
+    // 🔹 Fetch user and eager load teacher/student relation
+    const user = await User.findOne({
+      where: { email },
+      include: [
+        { model: Student, as: "student" },
+        { model: Teacher, as: "teacher" },
+      ],
+    });
+
     if (!user) {
       return res
         .status(401)
@@ -34,15 +43,9 @@ const loginUserController = async (
         .json({ success: false, message: "Invalid credentials" });
     }
 
-    let roleData: any = null;
-
-    if (user.role === Role.STUDENT) {
-      roleData = await Student.findOne({ where: { userId: user.id } });
-    } else if (user.role === Role.TEACHER) {
-      roleData = await Teacher.findOne({ where: { userId: user.id } });
-
-      // Block login if teacher is not approved
-      if (roleData && roleData.status !== "APPROVED") {
+    // 🔹 Extra teacher check
+    if (user.role === Role.TEACHER) {
+      if (!user.teacher || user.teacher.status !== TeacherStatus.APPROVED) {
         return res.status(403).json({
           success: false,
           message: "Your account is pending verification by admin",
@@ -62,9 +65,11 @@ const loginUserController = async (
       role: user.role,
     };
 
-    if (roleData) {
-      if (user.role === Role.STUDENT) userResponse.student = roleData.toJSON();
-      if (user.role === Role.TEACHER) userResponse.teacher = roleData.toJSON();
+    if (user.student) {
+      userResponse.student = user.student.toJSON();
+    }
+    if (user.teacher) {
+      userResponse.teacher = user.teacher.toJSON();
     }
 
     return res.status(200).json({
