@@ -1,5 +1,3 @@
-// src/controllers/teacherSubjectController.ts
-
 import { Request, Response } from "express";
 import { TeacherSubject, Teacher, GradeSubject } from "@/models";
 import sequelize from "@/config/db.config";
@@ -18,9 +16,9 @@ interface TeacherSubjectInputForBulkCreate {
 interface GradeSubjectInput {
   gradeSubjectId: number;
   price?: number;
-  startTime: string; // ISO string, required
-  duration: number; // required
-  meetinglink: string; // required
+  startTime: string;
+  duration: number;
+  meetinglink: string;
   description?: string;
 }
 
@@ -32,7 +30,7 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       assignments: GradeSubjectInput[];
     };
 
-    // 1️⃣ Validate request body
+    // 1️ Validate request body
     if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
       return res.status(400).json({
         success: false,
@@ -40,7 +38,7 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 2️⃣ Check if teacher exists
+    // 2️ Check if teacher exists
     const teacher = await Teacher.findByPk(teacherId);
     if (!teacher) {
       return res.status(404).json({
@@ -49,7 +47,7 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 3️⃣ Validate assignments and prepare for bulkCreate
+    // 3️ Validate assignments and prepare for bulkCreate
     const invalidAssignments: string[] = [];
     const preparedAssignments: TeacherSubjectInputForBulkCreate[] = [];
 
@@ -77,7 +75,7 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       let price = a.price ?? gradeSubject.price;
 
       // Ensure price is within ±10% of base price
-      const minPrice = gradeSubject.price * 0.9;
+      const minPrice = gradeSubject.price;
       const maxPrice = gradeSubject.price * 1.1;
       if (price < minPrice || price > maxPrice) {
         invalidAssignments.push(
@@ -106,7 +104,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 4️⃣ Check if teacher already has assignments
     const existingAssignments = await TeacherSubject.findOne({
       where: { teacherId },
       transaction: t,
@@ -120,14 +117,12 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 5️⃣ Bulk create assignments
     const created = await TeacherSubject.bulkCreate(preparedAssignments, {
       transaction: t,
     });
 
     await t.commit();
 
-    // ✅ Map 'id' to 'teacherSubjectId' for frontend
     const createdWithTeacherSubjectId = created.map((item) => ({
       teacherSubjectId: item.id,
       teacherId: item.teacherId,
