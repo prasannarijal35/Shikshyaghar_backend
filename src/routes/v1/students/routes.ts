@@ -1,6 +1,5 @@
 import {
   createStudentController,
-  deleteStudentController,
   getAllStudentsController,
   getStudentByIdController,
   updateStudentController,
@@ -17,6 +16,5 @@ router.post("/", createStudentValidator, validate, createStudentController);
 router.get("/", getAllStudentsController);
 router.get("/:id", getStudentByIdController);
 router.put("/:id", updateStudentValidator, validate, updateStudentController);
-router.delete("/:id", deleteStudentController);
 
 export default router;

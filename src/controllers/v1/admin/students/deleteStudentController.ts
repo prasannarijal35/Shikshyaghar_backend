@@ -1,8 +1,7 @@
+// controllers/v1/admin/deleteStudentController.ts
 import { Request, Response, NextFunction } from "express";
 import { User } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
-import ApiError from "@/utils/apiError";
-import Role from "@/enums/role";
 
 const deleteStudentController = async (
   req: Request,
@@ -10,13 +9,22 @@ const deleteStudentController = async (
   next: NextFunction
 ) => {
   try {
-    const id = req.params.id;
+    const studentId = Number(req.params.id);
+    if (!studentId) {
+      return new ApiResponse({
+        status: 400,
+        message: "Invalid student ID",
+      }).send(res);
+    }
 
-    // Find user with role STUDENT
-    const student = await User.findOne({ where: { id, role: Role.STUDENT } });
-
+    const student = await User.findOne({
+      where: { id: studentId, role: "student" },
+    });
     if (!student) {
-      return next(new ApiError({ status: 404, message: "Student not found" }));
+      return new ApiResponse({
+        status: 404,
+        message: "Student not found",
+      }).send(res);
     }
 
     await student.destroy();

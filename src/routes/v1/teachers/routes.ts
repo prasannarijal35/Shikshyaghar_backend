@@ -1,6 +1,5 @@
 import { Router } from "express";
 import {
-  deleteTeacherController,
   getAllTeachersController,
   getTeacherByIdController,
   updateTeacherController,
@@ -29,7 +28,6 @@ router.post(
 router.get("/", getAllTeachersController);
 router.get("/:id", getTeacherByIdController);
 router.put("/:id", updateTeacherValidator, updateTeacherController);
-router.delete("/:id", deleteTeacherController);
 
 // New route: fetch by slug
 router.get("/slug/:slug", getTeacherBySlugController);
