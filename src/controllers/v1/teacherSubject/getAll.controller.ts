@@ -1,6 +1,13 @@
 // src/controllers/teacherSubjectController.ts
 import { Request, Response } from "express";
-import { TeacherSubject, Teacher, User, GradeSubject } from "@/models";
+import {
+  TeacherSubject,
+  Teacher,
+  User,
+  GradeSubject,
+  Grade,
+  Subject,
+} from "@/models";
 import { ApiResponse } from "@/utils";
 
 // GET /teacher-assignments
@@ -24,6 +31,10 @@ const getAllTeacherSubjects = async (_req: Request, res: Response) => {
           model: GradeSubject,
           as: "gradeSubject",
           attributes: ["id", "gradeId", "subjectId", "price"],
+          include: [
+            { model: Grade, as: "grade", attributes: ["id", "name"] },
+            { model: Subject, as: "subject", attributes: ["id", "name"] },
+          ],
         },
       ],
     });

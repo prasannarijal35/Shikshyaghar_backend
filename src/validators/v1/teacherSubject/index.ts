@@ -1,3 +1,3 @@
-export { default as create } from "./TeacherSubject.validator";
-export { default as update } from "./TeacherSubject.validator";
+export { default as createTeacherSubjectsValidator } from "./TeacherSubject.validator";
+export { default as validateUpdateTeacherSubjects } from "./updateTeacherSubjects.vallidator";
 export { default as remove } from "./TeacherSubject.validator";

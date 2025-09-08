@@ -1,21 +1,18 @@
 // src/controllers/teacherSubjectController.ts
-
 import { Request, Response } from "express";
 import { TeacherSubject, Teacher, GradeSubject } from "@/models";
 import sequelize from "@/config/db.config";
 
-// Strict type for update
 interface TeacherSubjectInputForUpdate {
-  id: number; // existing TeacherSubject ID
-  gradeSubjectId?: number;
+  gradeSubjectId: number;
   price?: number;
-  startTime?: string; // ISO string
-  duration?: number;
-  meetinglink?: string;
+  startTime: string;
+  duration: number;
+  meetinglink: string;
   description?: string;
 }
 
-const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
+const updateTeacherSubjects = async (req: Request, res: Response) => {
   const t = await sequelize.transaction();
   try {
     const { teacherId, assignments } = req.body as {
@@ -23,6 +20,7 @@ const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
       assignments: TeacherSubjectInputForUpdate[];
     };
 
+    // 1Validate request body
     if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
       return res.status(400).json({
         success: false,
@@ -30,6 +28,7 @@ const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
+    //  Check if teacher exists
     const teacher = await Teacher.findByPk(teacherId);
     if (!teacher) {
       return res.status(404).json({
@@ -38,60 +37,42 @@ const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
+    //  Validate assignments
     const invalidAssignments: string[] = [];
-    const updatedAssignments: any[] = [];
+    const preparedUpdates: TeacherSubjectInputForUpdate[] = [];
 
     for (const a of assignments) {
-      if (!a.id) {
+      const gradeSubject = await GradeSubject.findByPk(a.gradeSubjectId);
+      if (!gradeSubject) {
+        invalidAssignments.push(`GradeSubject not found: ${a.gradeSubjectId}`);
+        continue;
+      }
+
+      if (!a.startTime || !a.duration || !a.meetinglink) {
         invalidAssignments.push(
-          "Each assignment must include the existing teacherSubject ID"
+          `Missing required fields for gradeSubjectId ${a.gradeSubjectId}. startTime, duration, and meetinglink are required.`
         );
         continue;
       }
 
-      const existing = await TeacherSubject.findOne({
-        where: { id: a.id, teacherId },
-        transaction: t,
-      });
-
-      if (!existing) {
-        invalidAssignments.push(`TeacherSubject not found with ID ${a.id}`);
+      const price = a.price ?? gradeSubject.price;
+      const minPrice = gradeSubject.price;
+      const maxPrice = gradeSubject.price * 1.1;
+      if (price < minPrice || price > maxPrice) {
+        invalidAssignments.push(
+          `Price for gradeSubjectId ${a.gradeSubjectId} must be at least ${minPrice} and at most ${maxPrice}`
+        );
         continue;
       }
 
-      // Validate gradeSubjectId if updating
-      if (a.gradeSubjectId) {
-        const gradeSubject = await GradeSubject.findByPk(a.gradeSubjectId);
-        if (!gradeSubject) {
-          invalidAssignments.push(
-            `GradeSubject not found: ${a.gradeSubjectId}`
-          );
-          continue;
-        }
-
-        // Validate price
-        if (a.price !== undefined) {
-          const minPrice = gradeSubject.price * 0.9;
-          const maxPrice = gradeSubject.price * 1.1;
-          if (a.price < minPrice || a.price > maxPrice) {
-            invalidAssignments.push(
-              `Price for gradeSubjectId ${a.gradeSubjectId} must be within ±10% of base price (${gradeSubject.price})`
-            );
-            continue;
-          }
-        }
-      }
-
-      // Update fields
-      if (a.gradeSubjectId) existing.gradeSubjectId = a.gradeSubjectId;
-      if (a.price !== undefined) existing.price = a.price;
-      if (a.startTime) existing.startTime = new Date(a.startTime);
-      if (a.duration !== undefined) existing.duration = a.duration;
-      if (a.meetinglink) existing.meetinglink = a.meetinglink;
-      if (a.description !== undefined) existing.description = a.description;
-
-      await existing.save({ transaction: t });
-      updatedAssignments.push(existing);
+      preparedUpdates.push({
+        gradeSubjectId: a.gradeSubjectId,
+        price,
+        startTime: a.startTime,
+        duration: a.duration,
+        meetinglink: a.meetinglink,
+        description: a.description,
+      });
     }
 
     if (invalidAssignments.length > 0) {
@@ -103,27 +84,67 @@ const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
+    //  Update or create each teacherSubject
+    const results: any[] = [];
+    for (const a of preparedUpdates) {
+      const existing = await TeacherSubject.findOne({
+        where: { teacherId, gradeSubjectId: a.gradeSubjectId },
+        transaction: t,
+      });
+
+      if (existing) {
+        await existing.update(
+          {
+            price: a.price,
+            startTime: new Date(a.startTime),
+            duration: a.duration,
+            meetinglink: a.meetinglink,
+            description: a.description,
+          },
+          { transaction: t }
+        );
+        results.push(existing);
+      } else {
+        const created = await TeacherSubject.create(
+          {
+            teacherId,
+            gradeSubjectId: a.gradeSubjectId,
+            price: a.price,
+            startTime: new Date(a.startTime),
+            duration: a.duration,
+            meetinglink: a.meetinglink,
+            description: a.description,
+          },
+          { transaction: t }
+        );
+        results.push(created);
+      }
+    }
+
     await t.commit();
+
+    //  Return updated/created teacherSubjects
+    const response = results.map((item) => ({
+      teacherSubjectId: item.id,
+      teacherId: item.teacherId,
+      gradeSubjectId: item.gradeSubjectId,
+      price: item.price,
+      startTime: item.startTime,
+      duration: item.duration,
+      meetinglink: item.meetinglink,
+      description: item.description,
+      createdAt: item.createdAt,
+      updatedAt: item.updatedAt,
+    }));
 
     return res.status(200).json({
       success: true,
-      message: "Teacher-subject assignments updated successfully.",
-      data: updatedAssignments.map((item) => ({
-        teacherSubjectId: item.id,
-        teacherId: item.teacherId,
-        gradeSubjectId: item.gradeSubjectId,
-        price: item.price,
-        startTime: item.startTime,
-        duration: item.duration,
-        meetinglink: item.meetinglink,
-        description: item.description,
-        createdAt: item.createdAt,
-        updatedAt: item.updatedAt,
-      })),
+      message: "Teacher subjects updated successfully",
+      data: response,
     });
   } catch (error) {
     await t.rollback();
-    console.error("Error updating teacher-subject assignments:", error);
+    console.error("Error updating subjects:", error);
     return res.status(500).json({
       success: false,
       message: "Internal server error",
@@ -131,5 +152,4 @@ const updateMultipleTeacherSubjects = async (req: Request, res: Response) => {
     });
   }
 };
-
-export default updateMultipleTeacherSubjects;
+export default updateTeacherSubjects;
