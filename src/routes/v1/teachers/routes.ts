@@ -1,21 +1,20 @@
 import { Router } from "express";
 import {
-  getAllTeachersController,
   getTeacherByIdController,
   updateTeacherController,
   getTeacherBySlugController,
+  getApprovedTeachersController,
 } from "@/controllers/v1/teacher";
 import {
   registerTeacherValidator,
   updateTeacherValidator,
 } from "@/validators/v1/teacher";
 import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
-
 import registerTeacherController from "@/controllers/v1/teacher/register.teacher.controller";
 
 const router = Router();
 
-// Admin CRUD routes
+// Register teacher
 router.post(
   "/register",
   registerTeacherValidator,
@@ -25,22 +24,11 @@ router.post(
   ]),
   registerTeacherController
 );
-router.get("/", getAllTeachersController);
+
+// Routes
+router.get("/slug/:slug", getTeacherBySlugController); // ✅ Move above /:id
 router.get("/:id", getTeacherByIdController);
+router.get("/", getApprovedTeachersController);
 router.put("/:id", updateTeacherValidator, updateTeacherController);
-
-// New route: fetch by slug
-router.get("/slug/:slug", getTeacherBySlugController);
-
-// Teacher profile routes (for logged-in teacher)
-
-// router.put(
-//   "/profile",
-//   authMiddleware,
-//   teacherMiddleware,
-//   uploadImageFileMiddleware().single("document"),
-//   updateTeacherValidator,
-//   updateTeacherProfileController
-// );
 
 export default router;
