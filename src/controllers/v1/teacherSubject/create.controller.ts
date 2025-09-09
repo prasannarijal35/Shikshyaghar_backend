@@ -1,8 +1,14 @@
 import { Request, Response } from "express";
-import { TeacherSubject, Teacher, GradeSubject } from "@/models";
+import {
+  TeacherSubject,
+  Teacher,
+  GradeSubject,
+  User,
+  Grade,
+  Subject,
+} from "@/models";
 import sequelize from "@/config/db.config";
 
-// Strict type for bulkCreate
 interface TeacherSubjectInputForBulkCreate {
   teacherId: number;
   gradeSubjectId: number;
@@ -30,7 +36,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       assignments: GradeSubjectInput[];
     };
 
-    // 1️ Validate request body
     if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
       return res.status(400).json({
         success: false,
@@ -38,7 +43,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 2️ Check if teacher exists
     const teacher = await Teacher.findByPk(teacherId);
     if (!teacher) {
       return res.status(404).json({
@@ -47,12 +51,10 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    // 3️ Validate assignments and prepare for bulkCreate
     const invalidAssignments: string[] = [];
     const preparedAssignments: TeacherSubjectInputForBulkCreate[] = [];
 
     for (const a of assignments) {
-      // Validate gradeSubjectId
       if (!a.gradeSubjectId || typeof a.gradeSubjectId !== "number") {
         invalidAssignments.push(`Invalid gradeSubjectId: ${a.gradeSubjectId}`);
         continue;
@@ -64,7 +66,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
         continue;
       }
 
-      // Validate required fields
       if (!a.startTime || !a.duration || !a.meetinglink) {
         invalidAssignments.push(
           `Missing required fields for gradeSubjectId ${a.gradeSubjectId}. startTime, duration, and meetinglink are required.`
@@ -73,8 +74,6 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       }
 
       let price = a.price ?? gradeSubject.price;
-
-      // Ensure price is within ±10% of base price
       const minPrice = gradeSubject.price;
       const maxPrice = gradeSubject.price * 1.1;
       if (price < minPrice || price > maxPrice) {
@@ -104,42 +103,54 @@ const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
       });
     }
 
-    const existingAssignments = await TeacherSubject.findOne({
-      where: { teacherId },
+    const gradeSubjectIds = preparedAssignments.map((a) => a.gradeSubjectId);
+    const existingAssignments = await TeacherSubject.findAll({
+      where: { teacherId, gradeSubjectId: gradeSubjectIds },
       transaction: t,
     });
-    if (existingAssignments) {
+
+    if (existingAssignments.length > 0) {
       await t.rollback();
+      const duplicateIds = existingAssignments.map((e) => e.gradeSubjectId);
       return res.status(409).json({
         success: false,
-        message:
-          "This teacher has already assigned subjects. Use the update API instead.",
+        message: `The teacher already has assignments for gradeSubjectIds: ${duplicateIds.join(
+          ", "
+        )}. Use the update API instead.`,
       });
     }
 
     const created = await TeacherSubject.bulkCreate(preparedAssignments, {
       transaction: t,
+      returning: true,
+    });
+
+    const createdWithNested = await TeacherSubject.findAll({
+      where: { id: created.map((c) => c.id) },
+      include: [
+        {
+          model: Teacher,
+          as: "teacher",
+          include: [{ model: User, as: "user" }],
+        },
+        {
+          model: GradeSubject,
+          as: "gradeSubject",
+          include: [
+            { model: Grade, as: "grade" },
+            { model: Subject, as: "subject" },
+          ],
+        },
+      ],
+      transaction: t,
     });
 
     await t.commit();
 
-    const createdWithTeacherSubjectId = created.map((item) => ({
-      teacherSubjectId: item.id,
-      teacherId: item.teacherId,
-      gradeSubjectId: item.gradeSubjectId,
-      price: item.price,
-      startTime: item.startTime,
-      duration: item.duration,
-      meetinglink: item.meetinglink,
-      description: item.description,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    }));
-
     return res.status(201).json({
       success: true,
       message: "Subjects assigned to teacher successfully.",
-      data: createdWithTeacherSubjectId,
+      data: createdWithNested,
     });
   } catch (error) {
     await t.rollback();

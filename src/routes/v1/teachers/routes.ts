@@ -26,7 +26,7 @@ router.post(
 );
 
 // Routes
-router.get("/slug/:slug", getTeacherBySlugController); // ✅ Move above /:id
+router.get("/slug/:slug", getTeacherBySlugController);
 router.get("/:id", getTeacherByIdController);
 router.get("/", getApprovedTeachersController);
 router.put("/:id", updateTeacherValidator, updateTeacherController);
