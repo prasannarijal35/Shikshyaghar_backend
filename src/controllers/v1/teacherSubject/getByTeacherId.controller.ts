@@ -1,4 +1,3 @@
-// src/controllers/teacherSubjectController.ts
 import { Request, Response } from "express";
 import {
   TeacherSubject,
@@ -9,6 +8,7 @@ import {
   Subject,
 } from "@/models";
 import { ApiResponse } from "@/utils";
+
 const getTeacherSubjectsDetailsByTeacherId = async (
   req: Request,
   res: Response
@@ -50,25 +50,10 @@ const getTeacherSubjectsDetailsByTeacherId = async (
       ],
     });
 
-    const formattedAssignments = assignments.map((a) => ({
-      teacherSubjectId: a.id,
-      teacherId: a.teacherId,
-      teacherName: a.teacher.user.fullName,
-      teacherEmail: a.teacher.user.email,
-      gradeSubjectId: a.gradeSubjectId,
-      price: a.price,
-      startTime: a.startTime,
-      duration: a.duration,
-      meetinglink: a.meetinglink,
-      description: a.description,
-      grade: a.gradeSubject.grade.name,
-      subject: a.gradeSubject.subject.name,
-    }));
-
     return new ApiResponse({
       status: 200,
       message: `Assignments with grade and subject details for teacherId ${teacherId} retrieved successfully.`,
-      data: formattedAssignments,
+      data: assignments,
     }).send(res);
   } catch (error) {
     console.error("Error fetching teacher-subject details:", error);
