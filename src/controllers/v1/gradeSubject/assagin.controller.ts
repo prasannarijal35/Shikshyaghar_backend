@@ -12,6 +12,7 @@ const assignSubjectToGrade = async (req: Request, res: Response) => {
   }
 
   try {
+    // Check if this grade-subject combination already exists
     const existing = await GradeSubject.findOne({
       where: { gradeId, subjectId },
     });
@@ -22,7 +23,12 @@ const assignSubjectToGrade = async (req: Request, res: Response) => {
       });
     }
 
-    const assignment = await GradeSubject.create({ gradeId, subjectId, price });
+    // Create the grade-subject record
+    const assignment = await GradeSubject.create({
+      gradeId: Number(gradeId),
+      subjectId: Number(subjectId),
+      price: Number(price), // Ensure price is stored as a number
+    });
 
     return res.status(201).json({
       message: "Subject assigned to grade successfully with price.",
@@ -32,6 +38,7 @@ const assignSubjectToGrade = async (req: Request, res: Response) => {
     console.error("Error assigning subject to grade:", error);
     return res.status(500).json({
       message: "Internal server error.",
+      error: (error as Error).message,
     });
   }
 };

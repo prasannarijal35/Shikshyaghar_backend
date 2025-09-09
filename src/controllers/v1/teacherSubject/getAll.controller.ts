@@ -19,11 +19,12 @@ const getAllTeacherSubjects = async (_req: Request, res: Response) => {
         {
           model: Teacher,
           as: "teacher",
+          attributes: ["id"], // Only include teacher id
           include: [
             {
               model: User,
               as: "user",
-              attributes: ["id", "fullName", "email", "role", "slug"],
+              attributes: ["id", "fullName"], // Only include fullName
             },
           ],
         },

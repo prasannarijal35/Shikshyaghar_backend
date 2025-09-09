@@ -13,6 +13,7 @@ import subscriptionRoutes from "./subscription/routes";
 import payment from "./payment/routes";
 import liveClassRoutes from "./liveClass/routes";
 import adminRoutes from "./admin/routes"; // <-- import admin routes
+import blogRoutes from "./blog/routes";
 
 // Auth routes
 router.use("/auth", authRoutes);
@@ -30,6 +31,7 @@ router.use("/teacherSubjects", teacherSubjectRoutes);
 router.use("/subscriptions", subscriptionRoutes);
 router.use("/payments", payment);
 router.use("/liveclasses", liveClassRoutes);
+router.use("/blogs",blogRoutes);
 
 router.use("/admin", adminRoutes);
 

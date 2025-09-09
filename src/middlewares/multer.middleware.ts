@@ -1,4 +1,4 @@
-import { Request } from "express";
+import { RequestHandler, Request } from "express";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -6,13 +6,16 @@ import appRootPath from "app-root-path";
 import { v4 as uuidv4 } from "uuid";
 import ApiError from "@/utils/apiError";
 
+// Paths
 export const uploadPath = "uploads";
 export const uploadsDir = path.join(appRootPath.path, uploadPath);
 
-export const multerDiskStorage = (): multer.StorageEngine => {
+// Multer storage engine
+const multerDiskStorage = (): multer.StorageEngine => {
   return multer.diskStorage({
     destination: async (req, file, cb) => {
       try {
+        // Create uploads directory if it doesn't exist
         if (!(await fs.promises.stat(uploadsDir).catch(() => false))) {
           await fs.promises.mkdir(uploadsDir, { recursive: true });
         }
@@ -28,10 +31,17 @@ export const multerDiskStorage = (): multer.StorageEngine => {
   });
 };
 
+// Generate accessible file URL
+export const generateFileURL = (filename: string | null) => {
+  if (!filename) return undefined;
+  return `${process.env.APP_URL}/${uploadPath}/${filename}`;
+};
+
+// --- Teacher file upload (profile picture + document) ---
 export const uploadTeacherFiles = multer({
   storage: multerDiskStorage(),
   fileFilter: (req: Request, file: Express.Multer.File, cb) => {
-    const allowedMimes = ["image/png", "image/jpg", "application/pdf"];
+    const allowedMimes = ["image/png", "image/jpg", "image/jpeg", "application/pdf"];
     if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
@@ -40,17 +50,33 @@ export const uploadTeacherFiles = multer({
           status: 400,
           message: "Only images and PDF files are allowed!",
           errors: [{ [file.fieldname]: "Invalid file type" }],
-        })
+        }) as any
       );
     }
   },
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
 });
 
-// Helper to generate file URL
-export const generateFileURL = (filename: string | null) => {
-  if (!filename) return undefined;
-  return `${process.env.APP_URL}/${uploadPath}/${filename}`;
+// --- Blog image upload (single file) ---
+export const uploadBlogImage = (fieldName: string): RequestHandler => {
+  return multer({
+    storage: multerDiskStorage(),
+    fileFilter: (req, file, cb) => {
+      const allowedMimes = ["image/png", "image/jpg", "image/jpeg"];
+      if (allowedMimes.includes(file.mimetype)) {
+        cb(null, true);
+      } else {
+        cb(
+          new ApiError({
+            status: 400,
+            message: "Only JPG/PNG images are allowed!",
+            errors: [{ [file.fieldname]: "Invalid file type" }],
+          }) as any
+        );
+      }
+    },
+    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
+  }).single(fieldName); // Multer single file
 };
 
-export default generateFileURL;
+export default uploadBlogImage;
