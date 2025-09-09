@@ -7,5 +7,6 @@ export { default as Teacher } from "./Teacher.model";
 export { default as TeacherSubject } from "./TeacherSubject.model";
 export { default as Message } from "./Message.model";
 export { default as LiveClass } from "./LiveClass.model";
+export {default as Blog} from "./Blog.model";
 
 export * from "./subscriptions";

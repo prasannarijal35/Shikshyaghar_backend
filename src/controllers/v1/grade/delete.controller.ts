@@ -5,22 +5,22 @@ const removeGrade = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
 
-    const subject = await Grade.findByPk(id);
+    const grade = await Grade.findByPk(id);
 
-    if (!subject) {
+    if (!grade) {
       return res.status(404).json({
-        message: "Subject not found.",
+        message: "Grade not found.",
       });
     }
 
-    await subject.destroy();
+    await grade.destroy();
 
     return res.status(200).json({
-      message: "Subject deleted successfully.",
+      message: "Grade deleted successfully.",
     });
   } catch (error) {
     return res.status(500).json({
-      message: "Failed to delete subject.",
+      message: "Failed to delete grade.",
       error: (error as Error).message,
     });
   }
