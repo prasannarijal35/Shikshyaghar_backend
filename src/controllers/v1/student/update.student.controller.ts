@@ -4,6 +4,7 @@ import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 import generateUniqueSlug from "@/utils/slugify";
 import sequelize from "@/config/db.config";
+import { generateFileURL } from "@/middlewares/multer.middleware";
 
 const updateStudentController = async (
   req: Request,
@@ -49,6 +50,13 @@ const updateStudentController = async (
       });
     }
 
+    // Handle uploaded profile picture
+    const files = req.files as { profilePicture?: Express.Multer.File[] };
+    let profilePictureURL;
+    if (files?.profilePicture?.[0]) {
+      profilePictureURL = generateFileURL(files.profilePicture[0].filename);
+    }
+
     // Prepare user updates
     const userUpdates: Partial<typeof student.user> = {};
     if (fullName) {
@@ -69,6 +77,7 @@ const updateStudentController = async (
     if (educationLevel !== undefined)
       studentUpdates.educationLevel = educationLevel;
     if (bio !== undefined) studentUpdates.bio = bio;
+    if (profilePictureURL) studentUpdates.profilePicture = profilePictureURL;
 
     if (gradeId !== undefined) {
       const gradeNum = Number(gradeId);
