@@ -9,11 +9,13 @@ import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
 import registerTeacherController from "@/controllers/v1/teacher/register.teacher.controller";
 import getMyProfileController from "@/controllers/v1/teacher/getMyProfileController";
 import updateMyProfileController from "@/controllers/v1/teacher/updateMyProfileController";
-import authMiddleware from "@/middlewares/auth.middleware"; // your auth middleware
+import authMiddleware from "@/middlewares/auth.middleware";
 
 const router = Router();
 
-// Public routes
+// ================= PUBLIC ROUTES =================
+
+// Teacher registration
 router.post(
   "/register",
   registerTeacherValidator,
@@ -24,14 +26,24 @@ router.post(
   registerTeacherController
 );
 
+// Get teacher by slug
 router.get("/slug/:slug", getTeacherBySlugController);
+
+// Get teacher by ID
 router.get("/:id", getTeacherByIdController);
+
+// Get all approved teachers
 router.get("/", getApprovedTeachersController);
 
-// Protected routes (teacher dashboard)
-router.use(authMiddleware); // all routes below require authentication
+// ================= PROTECTED ROUTES =================
 
-router.get("/me", getMyProfileController); // teacher sees own profile
+// Require authentication for the following routes
+router.use(authMiddleware);
+
+// Teacher sees own profile
+router.get("/me", getMyProfileController);
+
+// Teacher updates own profile
 router.put(
   "/me",
   uploadTeacherFiles.fields([
@@ -39,6 +51,6 @@ router.put(
     { name: "document", maxCount: 1 },
   ]),
   updateMyProfileController
-); // teacher updates own profile
+);
 
 export default router;
