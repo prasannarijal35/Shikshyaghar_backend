@@ -19,6 +19,7 @@ interface IStudent {
   userId: number;
   educationLevel?: string;
   bio?: string;
+  profilePicture?: string;
   gradeId?: number;
   createdAt?: Date;
   updatedAt?: Date;
@@ -43,6 +44,9 @@ export class Student extends Model<IStudent, Optional<IStudent, "id">> {
 
   @Column({ type: DataType.TEXT, allowNull: true })
   bio?: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  profilePicture?: string;
 
   @ForeignKey(() => Grade)
   @Column({ type: DataType.INTEGER, allowNull: true })

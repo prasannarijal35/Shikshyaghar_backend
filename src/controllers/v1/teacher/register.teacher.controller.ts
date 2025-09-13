@@ -86,7 +86,7 @@ const registerTeacherController = async (
       {
         userId: user.id,
         bio,
-        experience: experience ? Number(experience) : undefined,
+        experience: experience !== undefined ? Number(experience) : 0,
         availability,
         qualification,
         profilePicture: profilePictureURL,
