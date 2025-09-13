@@ -1,0 +1,6 @@
+export {default as createReviewController} from "./create.review.controller"
+export {default as updateReviewController} from "./update.review.controller"
+export {default as getReviewByTeacherIdController} from "./getByTeacherId.review.controller"
+export {default as getAllReviewsController} from "./getAll.review.controller"
+export {default as getReviewByIdController} from "./getById.review.controller"
+export {default as deleteReviewController} from "./delete.review.controller"

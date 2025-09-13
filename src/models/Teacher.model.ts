@@ -15,6 +15,7 @@ import { Optional } from "sequelize";
 import User from "./User.model";
 import { TeacherStatus } from "@/enums";
 import TeacherSubject from "./TeacherSubject.model";
+import Review from "./review.model"; 
 
 interface ITeacher {
   id?: number;
@@ -78,6 +79,9 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   teacherSubjects!: TeacherSubject[];
 
   teacherSubject!: TeacherSubject;
+
+  @HasMany(() => Review)
+  reviews!: Review[];
 }
 
 export default Teacher;
