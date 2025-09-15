@@ -78,8 +78,6 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @HasMany(() => TeacherSubject)
   teacherSubjects!: TeacherSubject[];
 
-  teacherSubject!: TeacherSubject;
-
   @HasMany(() => Review)
   reviews!: Review[];
 }

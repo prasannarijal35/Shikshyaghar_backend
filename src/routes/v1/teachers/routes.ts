@@ -3,12 +3,12 @@ import {
   getTeacherByIdController,
   getTeacherBySlugController,
   getApprovedTeachersController,
+  getTeacherProfileByIdController,
+  updateTeacherProfileController,
 } from "@/controllers/v1/teacher";
 import { registerTeacherValidator } from "@/validators/v1/teacher";
 import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
 import registerTeacherController from "@/controllers/v1/teacher/register.teacher.controller";
-import getMyProfileController from "@/controllers/v1/teacher/getMyProfileController";
-import updateMyProfileController from "@/controllers/v1/teacher/updateMyProfileController";
 import authMiddleware from "@/middlewares/auth.middleware";
 
 const router = Router();
@@ -40,8 +40,6 @@ router.get("/", getApprovedTeachersController);
 // Require authentication for the following routes
 router.use(authMiddleware);
 
-// Teacher sees own profile
-router.get("/me", getMyProfileController);
 
 // Teacher updates own profile
 router.put(
@@ -50,7 +48,11 @@ router.put(
     { name: "profilePicture", maxCount: 1 },
     { name: "document", maxCount: 1 },
   ]),
-  updateMyProfileController
+  updateTeacherProfileController
 );
+
+
+router.get("/me/:id", authMiddleware, getTeacherProfileByIdController);
+
 
 export default router;
