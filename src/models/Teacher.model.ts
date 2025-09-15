@@ -15,7 +15,7 @@ import { Optional } from "sequelize";
 import User from "./User.model";
 import { TeacherStatus } from "@/enums";
 import TeacherSubject from "./TeacherSubject.model";
-import Review from "./review.model"; 
+import Review from "./review.model";
 
 interface ITeacher {
   id?: number;

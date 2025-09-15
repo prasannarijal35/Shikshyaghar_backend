@@ -1,166 +1,142 @@
 import { Request, Response } from "express";
-import {
-  TeacherSubject,
-  Teacher,
-  GradeSubject,
-  User,
-  Grade,
-  Subject,
-} from "@/models";
-import sequelize from "@/config/db.config";
+import TeacherSubject from "@/models/TeacherSubject.model";
+import { ApiResponse } from "@/utils";
 
-interface TeacherSubjectInputForBulkCreate {
+interface TeacherSubjectInput {
   teacherId: number;
   gradeSubjectId: number;
-  price: number;
-  startTime: Date;
-  duration: number;
-  meetinglink: string;
-  description?: string;
-}
-
-interface GradeSubjectInput {
-  gradeSubjectId: number;
-  price?: number;
   startTime: string;
   duration: number;
-  meetinglink: string;
+  meetingLink: string;
   description?: string;
+  price?: number;
 }
 
-const createMultipleTeacherSubjects = async (req: Request, res: Response) => {
-  const t = await sequelize.transaction();
+const createTeacherSubject = async (req: Request, res: Response) => {
   try {
-    const { teacherId, assignments } = req.body as {
-      teacherId: number;
-      assignments: GradeSubjectInput[];
-    };
+    const {
+      teacherId,
+      gradeSubjectId,
+      startTime,
+      duration,
+      meetingLink,
+      description,
+      price,
+    }: TeacherSubjectInput = req.body;
 
-    if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "teacherId and assignments are required",
-      });
+    //  Validate required fields
+    if (
+      !teacherId ||
+      !gradeSubjectId ||
+      !startTime ||
+      !duration ||
+      !meetingLink
+    ) {
+      return new ApiResponse({
+        status: 400,
+        message:
+          "Missing required fields: teacherId, gradeSubjectId, startTime, duration, meetingLink",
+        data: null,
+      }).send(res);
     }
 
-    const teacher = await Teacher.findByPk(teacherId);
-    if (!teacher) {
-      return res.status(404).json({
-        success: false,
-        message: "Teacher not found",
-      });
+    //  Validate startTime format (HH:mm or HH:mm:ss)
+    const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
+    if (!timeRegex.test(startTime)) {
+      return new ApiResponse({
+        status: 400,
+        message: "Invalid startTime format. Use HH:mm or HH:mm:ss (24h format)",
+        data: null,
+      }).send(res);
     }
 
-    const invalidAssignments: string[] = [];
-    const preparedAssignments: TeacherSubjectInputForBulkCreate[] = [];
-
-    for (const a of assignments) {
-      if (!a.gradeSubjectId || typeof a.gradeSubjectId !== "number") {
-        invalidAssignments.push(`Invalid gradeSubjectId: ${a.gradeSubjectId}`);
-        continue;
-      }
-
-      const gradeSubject = await GradeSubject.findByPk(a.gradeSubjectId);
-      if (!gradeSubject) {
-        invalidAssignments.push(`GradeSubject not found: ${a.gradeSubjectId}`);
-        continue;
-      }
-
-      if (!a.startTime || !a.duration || !a.meetinglink) {
-        invalidAssignments.push(
-          `Missing required fields for gradeSubjectId ${a.gradeSubjectId}. startTime, duration, and meetinglink are required.`
-        );
-        continue;
-      }
-
-      let price = a.price ?? gradeSubject.price;
-      const minPrice = gradeSubject.price;
-      const maxPrice = gradeSubject.price * 1.1;
-      if (price < minPrice || price > maxPrice) {
-        invalidAssignments.push(
-          `Price for gradeSubjectId ${a.gradeSubjectId} must be within ±10% of base price (${gradeSubject.price})`
-        );
-        continue;
-      }
-
-      preparedAssignments.push({
-        teacherId,
-        gradeSubjectId: a.gradeSubjectId,
-        price,
-        startTime: new Date(a.startTime),
-        duration: a.duration,
-        meetinglink: a.meetinglink,
-        description: a.description,
-      });
+    //  Validate duration
+    if (duration < 1 || duration > 1440) {
+      return new ApiResponse({
+        status: 400,
+        message: "Duration must be between 1 and 1440 minutes",
+        data: null,
+      }).send(res);
     }
 
-    if (invalidAssignments.length > 0) {
-      await t.rollback();
-      return res.status(400).json({
-        success: false,
-        message: "Validation errors in assignments",
-        errors: invalidAssignments,
-      });
-    }
-
-    const gradeSubjectIds = preparedAssignments.map((a) => a.gradeSubjectId);
-    const existingAssignments = await TeacherSubject.findAll({
-      where: { teacherId, gradeSubjectId: gradeSubjectIds },
-      transaction: t,
+    //  Check if teacher already has this gradeSubject
+    const existing = await TeacherSubject.findOne({
+      where: { teacherId, gradeSubjectId },
     });
 
-    if (existingAssignments.length > 0) {
-      await t.rollback();
-      const duplicateIds = existingAssignments.map((e) => e.gradeSubjectId);
-      return res.status(409).json({
-        success: false,
-        message: `The teacher already has assignments for gradeSubjectIds: ${duplicateIds.join(
-          ", "
-        )}. Use the update API instead.`,
-      });
+    if (existing) {
+      return new ApiResponse({
+        status: 409, // Conflict
+        message: "This grade subject is already assigned to this teacher",
+        data: null,
+      }).send(res);
     }
 
-    const created = await TeacherSubject.bulkCreate(preparedAssignments, {
-      transaction: t,
-      returning: true,
+    //  Validate price
+    if (price !== undefined && price < 0) {
+      return new ApiResponse({
+        status: 400,
+        message: "Price cannot be negative",
+        data: null,
+      }).send(res);
+    }
+
+    //  Create new TeacherSubject
+    const newAssignment = await TeacherSubject.create({
+      teacherId,
+      gradeSubjectId,
+      startTime, // store directly as string
+      duration,
+      meetingLink,
+      description,
+      price,
     });
 
-    const createdWithNested = await TeacherSubject.findAll({
-      where: { id: created.map((c) => c.id) },
-      include: [
-        {
-          model: Teacher,
-          as: "teacher",
-          include: [{ model: User, as: "user" }],
-        },
-        {
-          model: GradeSubject,
-          as: "gradeSubject",
-          include: [
-            { model: Grade, as: "grade" },
-            { model: Subject, as: "subject" },
-          ],
-        },
-      ],
-      transaction: t,
+    // Fetch complete record with associations
+    const createdRecord = await TeacherSubject.findByPk(newAssignment.id, {
+      include: ["teacher", "gradeSubject"],
     });
 
-    await t.commit();
-
-    return res.status(201).json({
-      success: true,
-      message: "Subjects assigned to teacher successfully.",
-      data: createdWithNested,
-    });
+    return new ApiResponse({
+      status: 201,
+      message: "Teacher subject assignment created successfully",
+      data: createdRecord,
+    }).send(res);
   } catch (error) {
-    await t.rollback();
-    console.error("Error assigning subjects:", error);
-    return res.status(500).json({
-      success: false,
+    console.error("Error creating TeacherSubject:", error);
+
+    // Handle Sequelize validation errors
+    if ((error as any).name === "SequelizeValidationError") {
+      const validationErrors = (error as any).errors.map((err: any) => ({
+        field: err.path,
+        message: err.message,
+      }));
+
+      return new ApiResponse({
+        status: 400,
+        message: "Validation failed",
+        data: null,
+        errors: validationErrors,
+      }).send(res);
+    }
+
+    // Handle foreign key constraint errors
+    if ((error as any).name === "SequelizeForeignKeyConstraintError") {
+      return new ApiResponse({
+        status: 400,
+        message: "Invalid teacherId or gradeSubjectId",
+        data: null,
+        errors: ["The specified teacher or grade subject does not exist"],
+      }).send(res);
+    }
+
+    return new ApiResponse({
+      status: 500,
       message: "Internal server error",
-      error: (error as Error).message,
-    });
+      data: null,
+      errors: [(error as Error).message],
+    }).send(res);
   }
 };
 
-export default createMultipleTeacherSubjects;
+export default createTeacherSubject;

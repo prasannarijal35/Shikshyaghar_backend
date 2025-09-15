@@ -5,12 +5,16 @@ import {
   updateTeacherSubjects,
   remove,
   getTeacherSubjectsDetailsByTeacherId,
+  getById,
 } from "@/controllers/v1/teacherSubject";
+
+import validate from "@/validators/Validate";
 import {
   createTeacherSubjectsValidator,
-  validateUpdateTeacherSubjects,
+  updateTeacherSubjectsValidator,
+  getAllTeacherSubjectsValidator,
+  getTeacherSubjectsByTeacherValidator,
 } from "@/validators/v1/teacherSubject";
-import validate from "@/validators/Validate";
 
 const router = express.Router();
 
@@ -20,17 +24,24 @@ router.post(
   validate,
   createMultipleTeacherSubjects
 );
-router.get("/", validate, getAllTeacherSubjects);
+router.get(
+  "/",
+  getAllTeacherSubjectsValidator,
+  validate,
+  getAllTeacherSubjects
+);
 router.delete("/:id", validate, remove);
 router.put(
   "/:id",
-  validateUpdateTeacherSubjects,
+  updateTeacherSubjectsValidator,
   validate,
   updateTeacherSubjects
 );
 router.get(
   "/teacher/:teacherId/details",
+  getTeacherSubjectsByTeacherValidator,
   validate,
   getTeacherSubjectsDetailsByTeacherId
 );
+router.get("/:id", getById);
 export default router;
