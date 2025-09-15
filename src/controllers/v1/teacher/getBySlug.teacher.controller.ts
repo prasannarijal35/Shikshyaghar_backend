@@ -1,4 +1,3 @@
-// controllers/v1/teacher/getTeacherBySlugController.ts
 import { Request, Response, NextFunction } from "express";
 import {
   User,
@@ -51,7 +50,7 @@ const getTeacherBySlugController = async (
             {
               model: TeacherSubject,
               as: "teacherSubjects",
-              attributes: ["id", "price"], // include price
+              attributes: ["id", "price"],
               include: [
                 {
                   model: GradeSubject,
@@ -74,6 +73,7 @@ const getTeacherBySlugController = async (
 
     const flattened = {
       id: t.id,
+      teacherId: t.teacher?.id,
       fullName: t.fullName,
       email: t.email,
       phone: t.phone,
@@ -97,7 +97,7 @@ const getTeacherBySlugController = async (
                 {
                   grade: ts.gradeSubject.grade.name,
                   subject: ts.gradeSubject.subject.name,
-                  price: ts.price, // added price here
+                  price: ts.price,
                 },
               ]
             : []
