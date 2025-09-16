@@ -41,7 +41,12 @@ export const generateFileURL = (filename: string | null) => {
 export const uploadTeacherFiles = multer({
   storage: multerDiskStorage(),
   fileFilter: (req: Request, file: Express.Multer.File, cb) => {
-    const allowedMimes = ["image/png", "image/jpg", "image/jpeg", "application/pdf"];
+    const allowedMimes = [
+      "image/png",
+      "image/jpg",
+      "image/jpeg",
+      "application/pdf",
+    ];
     if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
@@ -78,5 +83,25 @@ export const uploadBlogImage = (fieldName: string): RequestHandler => {
     limits: { fileSize: 5 * 1024 * 1024 }, // 5MB max
   }).single(fieldName); // Multer single file
 };
+
+// --- Student file upload (single profile picture) ---
+export const uploadStudentProfile = multer({
+  storage: multerDiskStorage(),
+  fileFilter: (req: Request, file: Express.Multer.File, cb) => {
+    const allowedMimes = ["image/png", "image/jpg", "image/jpeg"];
+    if (allowedMimes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(
+        new ApiError({
+          status: 400,
+          message: "Only JPG/PNG images are allowed for profile picture!",
+          errors: [{ [file.fieldname]: "Invalid file type" }],
+        }) as any
+      );
+    }
+  },
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+});
 
 export default uploadBlogImage;

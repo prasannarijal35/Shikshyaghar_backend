@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { User } from "@/models/User.model";
+import User from "@/models/User.model";
 import Student from "@/models/Student.model";
 import ApiResponse from "@/utils/apiResponse";
 import generateUniqueSlug from "@/utils/slugify";
@@ -14,36 +14,31 @@ const registerStudentController = async (
     const { fullName, email, password, phone, educationLevel, bio, gradeId } =
       req.body;
 
-    const role = Role.STUDENT; // enforce student role
-
     const slug = await generateUniqueSlug({ model: User, text: fullName });
 
     const user = await User.create({
       fullName,
       email,
       password,
-      role,
-      phone: phone ? String(phone) : undefined,
+      role: Role.STUDENT,
+      phone,
       slug,
     });
 
-    // Create linked student profile
-    await Student.create({
+    const student = await Student.create({
       userId: user.id,
-      educationLevel,
-      bio,
-      gradeId,
+      educationLevel: educationLevel || null,
+      bio: bio || null,
+      gradeId: gradeId || null,
     });
 
-    const { password: _, ...userData } = user.get();
-
-    new ApiResponse({
+    return new ApiResponse({
       status: 201,
-      message: "Student registered successfully.",
-      data: { user: userData },
+      message: "Student registered successfully",
+      data: { user, student },
     }).send(res);
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    next(err);
   }
 };
 
