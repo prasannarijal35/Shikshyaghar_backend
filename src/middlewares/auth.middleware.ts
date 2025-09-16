@@ -1,11 +1,16 @@
-import { User } from "@/models";
-import ApiError from "@/utils/apiError";
 import { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
+import { User, Student, Teacher } from "@/models";
+import ApiError from "@/utils/apiError";
 
-const removeBearer = (token: string) => {
-  return token.split(" ")[1];
-};
+const removeBearer = (token: string) => token.split(" ")[1];
+
+interface JwtPayload {
+  userId: number;
+  role: string;
+  iat?: number;
+  exp?: number;
+}
 
 const authMiddleware = async (
   req: Request,
@@ -13,51 +18,54 @@ const authMiddleware = async (
   next: NextFunction
 ) => {
   try {
-    const token = req.headers.authorization;
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+      return next(
+        new ApiError({ status: 401, message: "Unauthorized: Missing token" })
+      );
+    }
 
-    if (!token || !token.startsWith("Bearer ")) {
+    const token = removeBearer(authHeader);
+    let payload: JwtPayload;
+
+    try {
+      payload = jwt.verify(
+        token,
+        process.env.JWT_SECRET || "secret_key"
+      ) as JwtPayload;
+    } catch (err) {
+      return next(
+        new ApiError({ status: 401, message: "Unauthorized: Invalid token" })
+      );
+    }
+
+    const userIdFromPayload = payload.userId;
+    if (typeof userIdFromPayload !== "number" || isNaN(userIdFromPayload)) {
       return next(
         new ApiError({
           status: 401,
-          message: "Unauthorized: Missing or invalid token",
+          message: "Unauthorized: Invalid userId in token",
         })
       );
     }
 
-    const payload: any = jwt.verify(
-      removeBearer(token),
-      process.env.JWT_SECRET || "secret"
-    );
-
-    const user = await User.findByPk(payload.userId);
+    const user = await User.findByPk(userIdFromPayload, {
+      include: [
+        { model: Student, as: "student" },
+        { model: Teacher, as: "teacher" },
+      ],
+    });
 
     if (!user) {
       return next(
-        new ApiError({
-          status: 401,
-          message: "Unauthorized: User not found",
-        })
+        new ApiError({ status: 401, message: "Unauthorized: User not found" })
       );
     }
 
-    // Attach the user to the request object for use in subsequent handlers
     (req as any).user = user;
-
-    // Pass control to the next handler
     next();
-  } catch (error) {
-    // Pass the error to the next handler for centralized error handling
-    if (error instanceof jwt.JsonWebTokenError) {
-      return next(
-        new ApiError({
-          status: 401,
-          message: "Unauthorized: Invalid token",
-        })
-      );
-    }
-
-    // Pass any other errors
-    next(error);
+  } catch (err) {
+    next(err);
   }
 };
 
