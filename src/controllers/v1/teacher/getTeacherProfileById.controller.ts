@@ -1,40 +1,32 @@
-// controllers/v1/teacher/getMyProfileController.ts
+// controllers/v1/teacher/getTeacherByIdController.ts
 import { Request, Response, NextFunction } from "express";
 import {
   User,
   Teacher,
   TeacherSubject,
   GradeSubject,
-  Grade,
   Subject,
+  Grade,
 } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 
-const getMyProfileController = async (
+const getTeacherProfileByIdController = async (
   req: Request,
   res: Response,
   next: NextFunction
 ) => {
   try {
-    const userId = req.user?.id; // from auth middleware
+    const id = req.params.id;
+    const loggedInUser = (req as any).user; // user from authMiddleware
 
-    if (!userId) {
-      throw new ApiError({ status: 401, message: "Unauthorized" });
+    if (!loggedInUser) {
+      return next(new ApiError({ status: 401, message: "Unauthorized" }));
     }
 
-    const user = await User.findOne({
-      where: { id: userId, role: "teacher" },
-      attributes: [
-        "id",
-        "fullName",
-        "email",
-        "phone",
-        "gender",
-        "birthYear",
-        "address",
-        "slug",
-      ],
+    const teacher = await User.findOne({
+      where: { id, role: "teacher" },
+      attributes: { exclude: ["password"] },
       include: [
         {
           model: Teacher,
@@ -55,13 +47,15 @@ const getMyProfileController = async (
             {
               model: TeacherSubject,
               as: "teacherSubjects",
+              attributes: ["id"],
               include: [
                 {
                   model: GradeSubject,
                   as: "gradeSubject",
+                  attributes: ["id"],
                   include: [
-                    { model: Grade, attributes: ["id", "name"] },
                     { model: Subject, attributes: ["id", "name"] },
+                    { model: Grade, attributes: ["id", "name"] },
                   ],
                 },
               ],
@@ -71,17 +65,28 @@ const getMyProfileController = async (
       ],
     });
 
-    if (!user)
-      throw new ApiError({ status: 404, message: "Teacher not found" });
+    if (!teacher) {
+      return next(new ApiError({ status: 404, message: "Teacher not found" }));
+    }
+
+    // ✅ Restrict access to the logged-in teacher
+    if (teacher.id !== loggedInUser.id) {
+      return next(
+        new ApiError({
+          status: 403,
+          message: "Forbidden: You can only view your own profile",
+        })
+      );
+    }
 
     new ApiResponse({
       status: 200,
-      message: "Profile fetched successfully",
-      data: user,
+      message: "Teacher fetched successfully",
+      data: teacher,
     }).send(res);
-  } catch (err) {
-    next(err);
+  } catch (error) {
+    next(error);
   }
 };
 
-export default getMyProfileController;
+export default getTeacherProfileByIdController;

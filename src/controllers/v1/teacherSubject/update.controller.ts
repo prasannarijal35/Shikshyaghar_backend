@@ -1,155 +1,112 @@
-// src/controllers/teacherSubjectController.ts
 import { Request, Response } from "express";
-import { TeacherSubject, Teacher, GradeSubject } from "@/models";
-import sequelize from "@/config/db.config";
+import TeacherSubject from "@/models/TeacherSubject.model";
+import { ApiResponse } from "@/utils";
 
-interface TeacherSubjectInputForUpdate {
-  gradeSubjectId: number;
-  price?: number;
-  startTime: string;
-  duration: number;
-  meetinglink: string;
+interface TeacherSubjectUpdateInput {
+  startTime?: string;
+  duration?: number;
+  meetingLink?: string;
   description?: string;
+  price?: number;
 }
 
-const updateTeacherSubjects = async (req: Request, res: Response) => {
-  const t = await sequelize.transaction();
+const updateTeacherSubject = async (req: Request, res: Response) => {
   try {
-    const { teacherId, assignments } = req.body as {
-      teacherId: number;
-      assignments: TeacherSubjectInputForUpdate[];
-    };
+    const { id } = req.params;
+    const {
+      startTime,
+      duration,
+      meetingLink,
+      description,
+      price,
+    }: TeacherSubjectUpdateInput = req.body;
 
-    // 1Validate request body
-    if (!teacherId || !Array.isArray(assignments) || assignments.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "teacherId and assignments are required",
-      });
+    const existing = await TeacherSubject.findByPk(id);
+    if (!existing) {
+      return new ApiResponse({
+        status: 404,
+        message: "TeacherSubject not found",
+        data: null,
+      }).send(res);
     }
 
-    //  Check if teacher exists
-    const teacher = await Teacher.findByPk(teacherId);
-    if (!teacher) {
-      return res.status(404).json({
-        success: false,
-        message: "Teacher not found",
-      });
-    }
-
-    //  Validate assignments
-    const invalidAssignments: string[] = [];
-    const preparedUpdates: TeacherSubjectInputForUpdate[] = [];
-
-    for (const a of assignments) {
-      const gradeSubject = await GradeSubject.findByPk(a.gradeSubjectId);
-      if (!gradeSubject) {
-        invalidAssignments.push(`GradeSubject not found: ${a.gradeSubjectId}`);
-        continue;
+    if (startTime) {
+      const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
+      if (!timeRegex.test(startTime)) {
+        return new ApiResponse({
+          status: 400,
+          message:
+            "Invalid startTime format. Use HH:mm or HH:mm:ss (24h format)",
+          data: null,
+        }).send(res);
       }
-
-      if (!a.startTime || !a.duration || !a.meetinglink) {
-        invalidAssignments.push(
-          `Missing required fields for gradeSubjectId ${a.gradeSubjectId}. startTime, duration, and meetinglink are required.`
-        );
-        continue;
-      }
-
-      const price = a.price ?? gradeSubject.price;
-      const minPrice = gradeSubject.price;
-      const maxPrice = gradeSubject.price * 1.1;
-      if (price < minPrice || price > maxPrice) {
-        invalidAssignments.push(
-          `Price for gradeSubjectId ${a.gradeSubjectId} must be at least ${minPrice} and at most ${maxPrice}`
-        );
-        continue;
-      }
-
-      preparedUpdates.push({
-        gradeSubjectId: a.gradeSubjectId,
-        price,
-        startTime: a.startTime,
-        duration: a.duration,
-        meetinglink: a.meetinglink,
-        description: a.description,
-      });
+      existing.startTime = startTime;
     }
 
-    if (invalidAssignments.length > 0) {
-      await t.rollback();
-      return res.status(400).json({
-        success: false,
-        message: "Validation errors in assignments",
-        errors: invalidAssignments,
-      });
-    }
-
-    //  Update or create each teacherSubject
-    const results: any[] = [];
-    for (const a of preparedUpdates) {
-      const existing = await TeacherSubject.findOne({
-        where: { teacherId, gradeSubjectId: a.gradeSubjectId },
-        transaction: t,
-      });
-
-      if (existing) {
-        await existing.update(
-          {
-            price: a.price,
-            startTime: new Date(a.startTime),
-            duration: a.duration,
-            meetinglink: a.meetinglink,
-            description: a.description,
-          },
-          { transaction: t }
-        );
-        results.push(existing);
-      } else {
-        const created = await TeacherSubject.create(
-          {
-            teacherId,
-            gradeSubjectId: a.gradeSubjectId,
-            price: a.price,
-            startTime: new Date(a.startTime),
-            duration: a.duration,
-            meetinglink: a.meetinglink,
-            description: a.description,
-          },
-          { transaction: t }
-        );
-        results.push(created);
+    if (duration !== undefined) {
+      if (duration < 1 || duration > 1440) {
+        return new ApiResponse({
+          status: 400,
+          message: "Duration must be between 1 and 1440 minutes",
+          data: null,
+        }).send(res);
       }
+      existing.duration = duration;
     }
 
-    await t.commit();
+    if (meetingLink) {
+      existing.meetingLink = meetingLink;
+    }
 
-    //  Return updated/created teacherSubjects
-    const response = results.map((item) => ({
-      teacherSubjectId: item.id,
-      teacherId: item.teacherId,
-      gradeSubjectId: item.gradeSubjectId,
-      price: item.price,
-      startTime: item.startTime,
-      duration: item.duration,
-      meetinglink: item.meetinglink,
-      description: item.description,
-      createdAt: item.createdAt,
-      updatedAt: item.updatedAt,
-    }));
+    if (description !== undefined) {
+      existing.description = description;
+    }
 
-    return res.status(200).json({
-      success: true,
-      message: "Teacher subjects updated successfully",
-      data: response,
+    if (price !== undefined) {
+      if (price < 0) {
+        return new ApiResponse({
+          status: 400,
+          message: "Price cannot be negative",
+          data: null,
+        }).send(res);
+      }
+      existing.price = price;
+    }
+    await existing.save();
+
+    const updatedRecord = await TeacherSubject.findByPk(existing.id, {
+      include: ["teacher", "gradeSubject"],
     });
+
+    return new ApiResponse({
+      status: 200,
+      message: "Teacher subject updated successfully",
+      data: updatedRecord,
+    }).send(res);
   } catch (error) {
-    await t.rollback();
-    console.error("Error updating subjects:", error);
-    return res.status(500).json({
-      success: false,
+    console.error("Error updating TeacherSubject:", error);
+
+    if ((error as any).name === "SequelizeValidationError") {
+      const validationErrors = (error as any).errors.map((err: any) => ({
+        field: err.path,
+        message: err.message,
+      }));
+
+      return new ApiResponse({
+        status: 400,
+        message: "Validation failed",
+        data: null,
+        errors: validationErrors,
+      }).send(res);
+    }
+
+    return new ApiResponse({
+      status: 500,
       message: "Internal server error",
-      error: (error as Error).message,
-    });
+      data: null,
+      errors: [(error as Error).message],
+    }).send(res);
   }
 };
-export default updateTeacherSubjects;
+
+export default updateTeacherSubject;

@@ -7,10 +7,18 @@ const createGradeValidator = [
     .exists({ checkFalsy: true })
     .withMessage("Grade name is required")
     .custom(async (name) => {
+      // Only allow grades 8 to 12
+      const allowedGrades = ["8", "9", "10", "11", "12"];
+      if (!allowedGrades.includes(name)) {
+        throw new Error("Only grades 8 to 12 are allowed");
+      }
+
+      // Check if grade already exists
       const existing = await Grade.findOne({ where: { name } });
       if (existing) {
         throw new Error("This grade already exists");
       }
+
       return true;
     }),
 ];
