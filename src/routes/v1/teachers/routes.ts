@@ -26,24 +26,9 @@ router.post(
   registerTeacherController
 );
 
-// Get teacher by slug
-router.get("/slug/:slug", getTeacherBySlugController);
 
-// Get teacher by ID
-router.get("/:id", getTeacherByIdController);
-
-// Get all approved teachers
-router.get("/", getApprovedTeachersController);
-
-// ================= PROTECTED ROUTES =================
-
-// Require authentication for the following routes
-router.use(authMiddleware);
-
-
-// Teacher updates own profile
 router.put(
-  "/me",
+  "/me",authMiddleware,
   uploadTeacherFiles.fields([
     { name: "profilePicture", maxCount: 1 },
     { name: "document", maxCount: 1 },
@@ -51,8 +36,19 @@ router.put(
   updateTeacherProfileController
 );
 
+// Teacher fetches own profile (no ID needed)
+router.get("/me",authMiddleware, getTeacherProfileByIdController);
 
-router.get("/me/:id", authMiddleware, getTeacherProfileByIdController);
+// Public: Get all approved teachers
+router.get("/", getApprovedTeachersController);
+
+// Public: Get teacher by slug
+router.get("/slug/:slug", getTeacherBySlugController);
+
+// Public: Get teacher by ID
+router.get("/:id", getTeacherByIdController);
+
+
 
 
 export default router;
