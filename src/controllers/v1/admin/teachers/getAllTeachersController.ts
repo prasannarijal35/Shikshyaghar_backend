@@ -16,36 +16,39 @@ const getAllTeachersController = async (
   next: NextFunction
 ) => {
   try {
-    const gender =
-      typeof req.query.gender === "string" ? req.query.gender : undefined;
-    const experience =
-      typeof req.query.experience === "string"
-        ? Number(req.query.experience)
-        : undefined;
-    const gradeId =
-      typeof req.query.gradeId === "string"
-        ? Number(req.query.gradeId)
-        : undefined;
-    const subjectId =
-      typeof req.query.subjectId === "string"
-        ? Number(req.query.subjectId)
-        : undefined;
+    const {
+      page = "1",
+      limit = "10",
+      gender,
+      experience,
+      gradeId,
+      subjectId,
+    } = req.query;
 
-    const teachers = await User.findAll({
-      where: {
-        role: "teacher",
-        ...(gender ? { gender } : {}),
-      },
-      attributes: [
-        "id",
-        "fullName",
-        "email",
-        "phone",
-        "gender",
-        "birthYear",
-        "createdAt",
-        "updatedAt",
+    const pageNumber = parseInt(page as string, 10) || 1;
+    const pageSize = parseInt(limit as string, 10) || 10;
+    const offset = (pageNumber - 1) * pageSize;
+
+    // Build filters for users
+    const userWhere: any = { role: "teacher" };
+    if (gender) userWhere.gender = gender;
+
+    // Count total teachers with filters
+    const total = await User.count({
+      where: userWhere,
+      include: [
+        {
+          model: Teacher,
+          as: "teacher",
+          where: experience ? { experience: { $gte: Number(experience) } } : undefined,
+        },
       ],
+    });
+
+    // Fetch paginated teachers
+    const teachers = await User.findAll({
+      where: userWhere,
+      attributes: ["id", "fullName", "email", "phone", "gender", "birthYear", "createdAt", "updatedAt"],
       include: [
         {
           model: Teacher,
@@ -62,7 +65,7 @@ const getAllTeachersController = async (
             "createdAt",
             "updatedAt",
           ],
-          where: experience ? { experience: { $gte: experience } } : undefined,
+          where: experience ? { experience: { $gte: Number(experience) } } : undefined,
           include: [
             {
               model: TeacherSubject,
@@ -74,8 +77,8 @@ const getAllTeachersController = async (
                   where:
                     gradeId || subjectId
                       ? {
-                          ...(gradeId ? { gradeId } : {}),
-                          ...(subjectId ? { subjectId } : {}),
+                          ...(gradeId ? { gradeId: Number(gradeId) } : {}),
+                          ...(subjectId ? { subjectId: Number(subjectId) } : {}),
                         }
                       : undefined,
                   include: [
@@ -89,9 +92,11 @@ const getAllTeachersController = async (
         },
       ],
       order: [["createdAt", "DESC"]],
+      limit: pageSize,
+      offset,
     });
 
-    // Flatten response
+    // Format response
     const formattedTeachers = teachers.map((t: any) => {
       const teacherData = t.teacher ? t.teacher.toJSON() : {};
       return {
@@ -107,10 +112,18 @@ const getAllTeachersController = async (
       };
     });
 
-    new ApiResponse({
+    return new ApiResponse({
       status: 200,
-      message: "All teachers fetched successfully",
-      data: formattedTeachers,
+      message: "Teachers fetched successfully",
+      data: {
+        items: formattedTeachers,
+        pagination: {
+          total,
+          page: pageNumber,
+          limit: pageSize,
+          totalPages: Math.ceil(total / pageSize),
+        },
+      },
     }).send(res);
   } catch (error) {
     next(error);
