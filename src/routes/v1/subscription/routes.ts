@@ -7,6 +7,7 @@ import {
   updateSubscription,
   remove,
   getByIdStudent,
+  getByTeacherId,
 } from "@/controllers/v1/subscription";
 
 import {
@@ -32,6 +33,8 @@ router.get("/", authMiddleware, getAll);
 
 // Get subscriptions for a particular student
 router.get("/student", authMiddleware, getByIdStudent);
+
+router.get("/teacher", authMiddleware, getByTeacherId);
 // Update subscription
 router.put(
   "/:id",

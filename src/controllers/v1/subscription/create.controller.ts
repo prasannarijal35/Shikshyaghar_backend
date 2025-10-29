@@ -17,6 +17,7 @@ const createSubscription = async (
       return res.status(401).json({
         error: "Unauthorized: You must be logged in to perform this action.",
       });
+
     if (student.role !== Role.STUDENT)
       return res.status(403).json({
         error: "Forbidden: Only students can create subscriptions.",
@@ -33,12 +34,28 @@ const createSubscription = async (
     if (!teacherSubject)
       return res.status(404).json({ error: "TeacherSubject not found." });
 
-    //  Calculate start & end date
+    // Check if student already has an active or pending subscription for this teacherSubject
+    const existingSubscription = await Subscription.findOne({
+      where: {
+        studentId: student.id,
+        teacherSubjectId,
+        status: [SubscriptionStatus.PENDING, SubscriptionStatus.ACTIVE],
+      },
+    });
+
+    if (existingSubscription) {
+      return res.status(400).json({
+        error:
+          "You already have an active or pending subscription for this teacher subject.",
+      });
+    }
+
+    // Calculate start & end date
     const startDate = new Date();
     const endDate = new Date(startDate);
     endDate.setMonth(endDate.getMonth() + duration);
 
-    //  Create subscription
+    // Create subscription
     const subscription = await Subscription.create({
       studentId: student.id,
       teacherSubjectId,
