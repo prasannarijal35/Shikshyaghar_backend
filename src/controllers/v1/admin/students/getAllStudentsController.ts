@@ -9,20 +9,28 @@ const getAllStudentsController = async (
   next: NextFunction
 ) => {
   try {
-    // Optional: filter by gender, birthYear, etc.
-    const gender =
-      typeof req.query.gender === "string" ? req.query.gender : undefined;
-    const birthYear =
-      typeof req.query.birthYear === "string"
-        ? Number(req.query.birthYear)
-        : undefined;
+    const {
+      page = "1",
+      limit = "10",
+      gender,
+      birthYear,
+    } = req.query;
 
+    const pageNumber = parseInt(page as string, 10) || 1;
+    const pageSize = parseInt(limit as string, 10) || 10;
+    const offset = (pageNumber - 1) * pageSize;
+
+    // Build filters
+    const where: any = { role: "student" };
+    if (gender) where.gender = gender;
+    if (birthYear) where.birthYear = Number(birthYear);
+
+    // Count total
+    const total = await User.count({ where });
+
+    // Fetch paginated data
     const students = await User.findAll({
-      where: {
-        role: "student",
-        ...(gender ? { gender } : {}),
-        ...(birthYear ? { birthYear } : {}),
-      },
+      where,
       attributes: [
         "id",
         "fullName",
@@ -34,12 +42,22 @@ const getAllStudentsController = async (
         "updatedAt",
       ],
       order: [["createdAt", "DESC"]],
+      limit: pageSize,
+      offset,
     });
 
-    new ApiResponse({
+    return new ApiResponse({
       status: 200,
-      message: "All students fetched successfully",
-      data: students,
+      message: "Students fetched successfully",
+      data: {
+        items: students,
+        pagination: {
+          total,
+          page: pageNumber,
+          limit: pageSize,
+          totalPages: Math.ceil(total / pageSize),
+        },
+      },
     }).send(res);
   } catch (error) {
     next(error);
