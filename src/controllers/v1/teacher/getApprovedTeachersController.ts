@@ -1,4 +1,3 @@
-// controllers/v1/teacher/getApprovedTeachersController.ts
 import { Request, Response, NextFunction } from "express";
 import {
   User,
@@ -9,6 +8,7 @@ import {
   Grade,
 } from "@/models";
 import ApiResponse from "@/utils/apiResponse";
+import { Op } from "sequelize";
 
 const getApprovedTeachersController = async (
   req: Request,
@@ -16,8 +16,47 @@ const getApprovedTeachersController = async (
   next: NextFunction
 ) => {
   try {
-    const teachers = await User.findAll({
-      where: { role: "teacher" },
+    const genderParam =
+      Array.isArray(req.query.gender) ? req.query.gender[0] : req.query.gender;
+    const experienceParam = req.query.experience
+      ? Number(req.query.experience)
+      : undefined;
+    const gradeIdParam = req.query.gradeId ? Number(req.query.gradeId) : undefined;
+    const subjectIdParam = req.query.subjectId
+      ? Number(req.query.subjectId)
+      : undefined;
+    const teacherWhere: any = { status: "APPROVED" };
+    if (experienceParam) {
+      teacherWhere.experience = { [Op.gte]: experienceParam };
+    }
+    const teacherSubjectsInclude: any = {
+      model: TeacherSubject,
+      as: "teacherSubjects",
+      attributes: ["id", "price"],
+      include: [
+        {
+          model: GradeSubject,
+          as: "gradeSubject",
+          attributes: ["id"],
+          include: [
+            { model: Grade, attributes: ["id", "name"] },
+            { model: Subject, attributes: ["id", "name"] },
+          ],
+        },
+      ],
+    };
+    if (gradeIdParam || subjectIdParam) {
+      teacherSubjectsInclude.include[0].where = {};
+      if (gradeIdParam) teacherSubjectsInclude.include[0].where.gradeId = gradeIdParam;
+      if (subjectIdParam)
+        teacherSubjectsInclude.include[0].where.subjectId = subjectIdParam;
+      teacherSubjectsInclude.required = true;
+    }
+    const users = await User.findAll({
+      where: {
+        role: "teacher",
+        ...(genderParam ? { gender: genderParam } : {}),
+      },
       attributes: [
         "id",
         "slug",
@@ -33,7 +72,7 @@ const getApprovedTeachersController = async (
         {
           model: Teacher,
           as: "teacher",
-          where: { status: "APPROVED" },
+          where: teacherWhere,
           attributes: [
             "id",
             "bio",
@@ -46,30 +85,12 @@ const getApprovedTeachersController = async (
             "createdAt",
             "updatedAt",
           ],
-          include: [
-            {
-              model: TeacherSubject,
-              as: "teacherSubjects",
-              attributes: ["id", "price"], // ✅ include price here
-              include: [
-                {
-                  model: GradeSubject,
-                  as: "gradeSubject",
-                  attributes: ["id"],
-                  include: [
-                    { model: Grade, attributes: ["id", "name"] },
-                    { model: Subject, attributes: ["id", "name"] },
-                  ],
-                },
-              ],
-            },
-          ],
+          include: [teacherSubjectsInclude],
         },
       ],
       order: [["createdAt", "DESC"]],
     });
-
-    const flattened = teachers.map((t: any) => ({
+    const flattened = users.map((t: any) => ({
       id: t.id,
       slug: t.slug,
       fullName: t.fullName,
@@ -95,7 +116,7 @@ const getApprovedTeachersController = async (
                 {
                   grade: ts.gradeSubject.grade.name,
                   subject: ts.gradeSubject.subject.name,
-                  price: ts.price ?? 0, // ✅ expose price in response
+                  price: ts.price ?? 0,
                 },
               ]
             : []

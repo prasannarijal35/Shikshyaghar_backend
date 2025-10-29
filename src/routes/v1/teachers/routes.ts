@@ -6,7 +6,7 @@ import {
   getTeacherProfileByIdController,
   updateTeacherProfileController,
 } from "@/controllers/v1/teacher";
-import { registerTeacherValidator } from "@/validators/v1/teacher";
+import { registerTeacherValidator,updateTeacherValidator } from "@/validators/v1/teacher";
 import { uploadTeacherFiles } from "@/middlewares/multer.middleware";
 import registerTeacherController from "@/controllers/v1/teacher/register.teacher.controller";
 import authMiddleware from "@/middlewares/auth.middleware";
@@ -28,7 +28,7 @@ router.post(
 
 
 router.put(
-  "/me",authMiddleware,
+  "/me",authMiddleware,updateTeacherValidator,
   uploadTeacherFiles.fields([
     { name: "profilePicture", maxCount: 1 },
     { name: "document", maxCount: 1 },

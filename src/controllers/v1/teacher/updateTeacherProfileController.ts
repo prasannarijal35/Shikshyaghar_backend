@@ -1,11 +1,21 @@
-// controllers/v1/teacher/updateTeacherProfileController.ts
 import { Request, Response, NextFunction } from "express";
-import { User, Teacher, TeacherSubject, GradeSubject, Subject, Grade } from "@/models";
+import {
+  User,
+  Teacher,
+  TeacherSubject,
+  GradeSubject,
+  Subject,
+  Grade,
+} from "@/models";
 import ApiResponse from "@/utils/apiResponse";
 import ApiError from "@/utils/apiError";
 import { generateFileURL } from "@/middlewares/multer.middleware";
 
-const updateTeacherProfileController = async (req: Request, res: Response, next: NextFunction) => {
+const updateTeacherProfileController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
   try {
     const loggedInUser = (req as any).user;
 
@@ -14,9 +24,18 @@ const updateTeacherProfileController = async (req: Request, res: Response, next:
     }
 
     const teacher = await Teacher.findOne({ where: { userId: loggedInUser.id } });
-    if (!teacher) return next(new ApiError({ status: 404, message: "Teacher not found" }));
+    if (!teacher)
+      return next(new ApiError({ status: 404, message: "Teacher not found" }));
 
-    const { fullName, phone, bio, address, availability, qualification } = req.body;
+    const {
+      fullName,
+      phone,
+      bio,
+      address,
+      availability,
+      qualification,
+      experience,
+    } = req.body;
 
     const profilePicture =
       req.files && (req.files as any).profilePicture
@@ -28,7 +47,11 @@ const updateTeacherProfileController = async (req: Request, res: Response, next:
         ? generateFileURL((req.files as any).document[0].filename)
         : teacher.documentUrl;
 
-    // Update User table
+    const expValue =
+      experience && !isNaN(Number(experience)) && Number(experience) >= 0
+        ? Number(experience)
+        : teacher.experience;
+
     await User.update(
       {
         fullName: fullName ?? loggedInUser.fullName,
@@ -38,10 +61,15 @@ const updateTeacherProfileController = async (req: Request, res: Response, next:
       { where: { id: loggedInUser.id } }
     );
 
-    // Update Teacher table
-    await teacher.update({ bio, availability, qualification, profilePicture, documentUrl });
+    await teacher.update({
+      bio,
+      availability,
+      qualification,
+      profilePicture,
+      documentUrl,
+      experience: expValue,
+    });
 
-    // Fetch updated teacher including subjects
     const updatedTeacher = await Teacher.findOne({
       where: { userId: loggedInUser.id },
       attributes: [
@@ -93,7 +121,7 @@ const updateTeacherProfileController = async (req: Request, res: Response, next:
         id: teacher.id,
         userId: loggedInUser.id,
         bio,
-        experience: teacher.experience,
+        experience: expValue,
         availability,
         qualification,
         profilePicture,
