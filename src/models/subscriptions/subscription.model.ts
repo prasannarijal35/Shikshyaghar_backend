@@ -45,6 +45,8 @@ class Subscription extends Model<
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
   })
   studentId!: number;
 
@@ -55,6 +57,8 @@ class Subscription extends Model<
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
+    onDelete: "CASCADE",
+    onUpdate: "CASCADE",
   })
   teacherSubjectId!: number;
 
@@ -76,7 +80,7 @@ class Subscription extends Model<
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
-    validate: { isIn: [[1, 2, 3, 4, 5, 6, 4, 5, 6, 7, 8, 9, 10, 11]] },
+    validate: { isIn: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]] },
   })
   duration!: number;
 
@@ -93,13 +97,10 @@ class Subscription extends Model<
   @UpdatedAt
   updatedAt!: Date;
 
-  // Automatically set startDate and endDate on creation
   @BeforeCreate
   static setDates(instance: Subscription) {
     if (![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].includes(instance.duration)) {
-      throw new Error(
-        "Invalid duration. Must be 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11 months."
-      );
+      throw new Error("Invalid duration. Must be between 1 and 11 months.");
     }
 
     if (!instance.startDate) {
