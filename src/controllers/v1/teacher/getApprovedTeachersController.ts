@@ -16,12 +16,15 @@ const getApprovedTeachersController = async (
   next: NextFunction
 ) => {
   try {
-    const genderParam =
-      Array.isArray(req.query.gender) ? req.query.gender[0] : req.query.gender;
+    const genderParam = Array.isArray(req.query.gender)
+      ? req.query.gender[0]
+      : req.query.gender;
     const experienceParam = req.query.experience
       ? Number(req.query.experience)
       : undefined;
-    const gradeIdParam = req.query.gradeId ? Number(req.query.gradeId) : undefined;
+    const gradeIdParam = req.query.gradeId
+      ? Number(req.query.gradeId)
+      : undefined;
     const subjectIdParam = req.query.subjectId
       ? Number(req.query.subjectId)
       : undefined;
@@ -47,7 +50,8 @@ const getApprovedTeachersController = async (
     };
     if (gradeIdParam || subjectIdParam) {
       teacherSubjectsInclude.include[0].where = {};
-      if (gradeIdParam) teacherSubjectsInclude.include[0].where.gradeId = gradeIdParam;
+      if (gradeIdParam)
+        teacherSubjectsInclude.include[0].where.gradeId = gradeIdParam;
       if (subjectIdParam)
         teacherSubjectsInclude.include[0].where.subjectId = subjectIdParam;
       teacherSubjectsInclude.required = true;

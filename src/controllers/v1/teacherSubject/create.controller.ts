@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import TeacherSubject from "@/models/TeacherSubject.model";
+import GradeSubject from "@/models/GradeSubject.model";
 import { ApiResponse } from "@/utils";
 
 interface TeacherSubjectInput {
@@ -24,7 +25,7 @@ const createTeacherSubject = async (req: Request, res: Response) => {
       price,
     }: TeacherSubjectInput = req.body;
 
-    //  Validate required fields
+    // Validate required fields
     if (
       !teacherId ||
       !gradeSubjectId ||
@@ -40,7 +41,7 @@ const createTeacherSubject = async (req: Request, res: Response) => {
       }).send(res);
     }
 
-    //  Validate startTime format (HH:mm or HH:mm:ss)
+    // Validate startTime format (HH:mm or HH:mm:ss)
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
     if (!timeRegex.test(startTime)) {
       return new ApiResponse({
@@ -50,7 +51,7 @@ const createTeacherSubject = async (req: Request, res: Response) => {
       }).send(res);
     }
 
-    //  Validate duration
+    // Validate duration
     if (duration < 1 || duration > 1440) {
       return new ApiResponse({
         status: 400,
@@ -59,33 +60,54 @@ const createTeacherSubject = async (req: Request, res: Response) => {
       }).send(res);
     }
 
-    //  Check if teacher already has this gradeSubject
+    // Check if teacher already has this gradeSubject
     const existing = await TeacherSubject.findOne({
       where: { teacherId, gradeSubjectId },
     });
-
     if (existing) {
       return new ApiResponse({
-        status: 409, // Conflict
+        status: 409,
         message: "This grade subject is already assigned to this teacher",
         data: null,
       }).send(res);
     }
 
-    //  Validate price
-    if (price !== undefined && price < 0) {
+    // Fetch standard price from GradeSubject
+    const gradeSub = await GradeSubject.findByPk(gradeSubjectId);
+    if (!gradeSub) {
       return new ApiResponse({
         status: 400,
-        message: "Price cannot be negative",
+        message: "Grade subject not found",
         data: null,
       }).send(res);
     }
 
-    //  Create new TeacherSubject
+    const minPrice = gradeSub.price; // Minimum allowed
+    const maxPrice = gradeSub.price * 1.1; // Maximum allowed (10% above standard)
+
+    // Validate price
+    if (price !== undefined) {
+      if (price < minPrice) {
+        return new ApiResponse({
+          status: 400,
+          message: `Price cannot be lower than the standard price (${minPrice})`,
+          data: null,
+        }).send(res);
+      }
+      if (price > maxPrice) {
+        return new ApiResponse({
+          status: 400,
+          message: `Price cannot exceed 10% above the standard price (${maxPrice})`,
+          data: null,
+        }).send(res);
+      }
+    }
+
+    // Create new TeacherSubject
     const newAssignment = await TeacherSubject.create({
       teacherId,
       gradeSubjectId,
-      startTime, // store directly as string
+      startTime,
       duration,
       meetingLink,
       description,

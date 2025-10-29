@@ -14,6 +14,8 @@ import payment from "./payment/routes";
 import adminRoutes from "./admin/routes";
 import blogRoutes from "./blog/routes";
 import reviewRoutes from "./review/routes";
+import messageRoutes from "./message/routes";
+router.use("/messages", messageRoutes);
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/subjects", subjectRoutes);
