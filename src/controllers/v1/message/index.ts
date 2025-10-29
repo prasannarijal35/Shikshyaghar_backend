@@ -1,1 +1,2 @@
-export { default as getMessages } from "./Message.controller";
+export { sendMessage } from "./Message.controller";
+export { getMessages } from "./Message.controller";

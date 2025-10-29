@@ -30,7 +30,7 @@ router.get(
   validate,
   getAllTeacherSubjects
 );
-router.delete("/:id", validate, remove);
+router.delete("/:id", remove);
 router.put(
   "/:id",
   updateTeacherSubjectsValidator,

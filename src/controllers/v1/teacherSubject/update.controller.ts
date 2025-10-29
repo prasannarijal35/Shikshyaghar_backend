@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import TeacherSubject from "@/models/TeacherSubject.model";
+import GradeSubject from "@/models/GradeSubject.model";
 import { ApiResponse } from "@/utils";
 
 interface TeacherSubjectUpdateInput {
@@ -30,6 +31,7 @@ const updateTeacherSubject = async (req: Request, res: Response) => {
       }).send(res);
     }
 
+    // Validate startTime format
     if (startTime) {
       const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)(:[0-5]\d)?$/;
       if (!timeRegex.test(startTime)) {
@@ -43,6 +45,7 @@ const updateTeacherSubject = async (req: Request, res: Response) => {
       existing.startTime = startTime;
     }
 
+    // Validate duration
     if (duration !== undefined) {
       if (duration < 1 || duration > 1440) {
         return new ApiResponse({
@@ -62,16 +65,41 @@ const updateTeacherSubject = async (req: Request, res: Response) => {
       existing.description = description;
     }
 
+    // ✅ Price validation (with min & max logic)
     if (price !== undefined) {
-      if (price < 0) {
+      // Fetch related GradeSubject for standard price
+      const gradeSub = await GradeSubject.findByPk(existing.gradeSubjectId);
+
+      if (!gradeSub) {
         return new ApiResponse({
           status: 400,
-          message: "Price cannot be negative",
+          message: "Associated GradeSubject not found",
           data: null,
         }).send(res);
       }
+
+      const minPrice = gradeSub.price; // Minimum allowed
+      const maxPrice = gradeSub.price * 1.1; // Maximum allowed (10% above standard)
+
+      if (price < minPrice) {
+        return new ApiResponse({
+          status: 400,
+          message: `Price cannot be lower than the standard price (${minPrice})`,
+          data: null,
+        }).send(res);
+      }
+
+      if (price > maxPrice) {
+        return new ApiResponse({
+          status: 400,
+          message: `Price cannot exceed 10% above the standard price (${maxPrice})`,
+          data: null,
+        }).send(res);
+      }
+
       existing.price = price;
     }
+
     await existing.save();
 
     const updatedRecord = await TeacherSubject.findByPk(existing.id, {

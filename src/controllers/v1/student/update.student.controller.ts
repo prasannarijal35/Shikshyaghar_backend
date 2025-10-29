@@ -12,6 +12,8 @@ const updateMyStudentProfileController = async (
   try {
     const user = (req as any).user;
     const student = user.student;
+    console.log("User object:", user);
+    console.log("Student relation:", user.student);
 
     if (!student) {
       return next(
