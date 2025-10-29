@@ -75,10 +75,16 @@ export class Teacher extends Model<ITeacher, Optional<ITeacher, "id">> {
   @UpdatedAt
   updatedAt!: Date;
 
-  @HasMany(() => TeacherSubject)
+  @HasMany(() => TeacherSubject, {
+    onDelete: "CASCADE",
+    hooks: true,
+  })
   teacherSubjects!: TeacherSubject[];
 
-  @HasMany(() => Review)
+  @HasMany(() => Review, {
+    onDelete: "CASCADE",
+    hooks: true,
+  })
   reviews!: Review[];
 }
 
