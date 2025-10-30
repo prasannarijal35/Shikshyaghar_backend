@@ -8,6 +8,7 @@ import {
   GradeSubject,
   Grade,
   Subject,
+  Student,
 } from "@/models";
 import SubscriptionStatus from "@/enums/subscriptionStatus";
 
@@ -18,17 +19,16 @@ const getAllStudentSubscriptions = async (
   res: Response
 ) => {
   try {
-    const student = req.user;
-    if (!student) {
+    const studentUser = req.user;
+    if (!studentUser) {
       return new ApiResponse({
         status: 401,
         message: "Unauthorized: You must be logged in",
       }).send(res);
     }
 
-    // Extract optional status filter
     const { status } = req.query as { status?: SubscriptionStatus | "ALL" };
-    const where: any = { studentId: student.id };
+    const where: any = { studentId: studentUser.id };
 
     if (status && status !== "ALL") {
       where.status = status;
@@ -65,6 +65,19 @@ const getAllStudentSubscriptions = async (
             },
           ],
         },
+        // Include Student and its User + profilePicture
+        {
+          model: User,
+          as: "student",
+          attributes: ["id", "fullName", "email", "slug"],
+          include: [
+            {
+              model: Student,
+              as: "student",
+              attributes: ["id", "profilePicture", "bio", "educationLevel"],
+            },
+          ],
+        },
       ],
     });
 
@@ -81,26 +94,35 @@ const getAllStudentSubscriptions = async (
       }
     }
 
-    // Format response
+    // Format response for frontend
     const formatted = subscriptions.map((sub) => ({
       id: sub.id,
       studentId: sub.studentId,
       teacherSubjectId: sub.teacherSubjectId,
-
-      // full nested object for frontend
       teacherSubject: sub.teacherSubject || null,
 
-      // flat convenience fields
+      // Teacher info
       teacherId: sub.teacherSubject?.teacher?.id || null,
       teacherName: sub.teacherSubject?.teacher?.user?.fullName || null,
       teacherEmail: sub.teacherSubject?.teacher?.user?.email || null,
       teacherSlug: sub.teacherSubject?.teacher?.user?.slug || null,
+
+      // Grade / Subject info
       gradeSubjectId: sub.teacherSubject?.gradeSubject?.id || null,
       gradeId: sub.teacherSubject?.gradeSubject?.grade?.id || null,
       gradeName: sub.teacherSubject?.gradeSubject?.grade?.name || null,
       subjectId: sub.teacherSubject?.gradeSubject?.subject?.id || null,
       subjectName: sub.teacherSubject?.gradeSubject?.subject?.name || null,
       price: sub.teacherSubject?.gradeSubject?.price || null,
+
+      // Student info (from Student model)
+      studentName: sub.student?.fullName || null,
+      studentEmail: sub.student?.email || null,
+      studentProfilePicture: sub.student?.student?.profilePicture || null, // ✅ profile picture
+      studentBio: sub.student?.student?.bio || null,
+      studentEducationLevel: sub.student?.student?.educationLevel || null,
+
+      // Subscription info
       duration: sub.duration,
       startDate: sub.startDate,
       endDate: sub.endDate,
