@@ -18,11 +18,23 @@ const getAllTeacherSubscriptions = async (
   res: Response
 ) => {
   try {
-    const teacher = req.user;
-    if (!teacher) {
+    
+    const user = req.user;
+    if (!user) {
       return new ApiResponse({
         status: 401,
         message: "Unauthorized: You must be logged in",
+      }).send(res);
+    }
+
+    const teacher = await Teacher.findOne({
+      where: { userId: user.id },
+    });
+
+    if (!teacher) {
+      return new ApiResponse({
+        status: 401,
+        message: "teacher not authorized",
       }).send(res);
     }
 

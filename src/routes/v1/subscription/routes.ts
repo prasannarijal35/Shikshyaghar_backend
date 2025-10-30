@@ -16,6 +16,7 @@ import {
 } from "@/validators/v1/subscription";
 
 import authMiddleware from "@/middlewares/auth.middleware";
+import updateSubscriptionByTeacher from "@/controllers/v1/subscription/updateByTeacher.controller";
 
 const router: Router = Router();
 
@@ -37,12 +38,20 @@ router.get("/student", authMiddleware, getByIdStudent);
 router.get("/teacher", authMiddleware, getByTeacherId);
 // Update subscription
 router.put(
-  "/:id",
+  "/student/:id",
   authMiddleware,
   updateSubscriptionValidator,
   validate,
   updateSubscription
 );
+// Teacher updating their own student's subscription
+router.put(
+  "/teacher/:id",
+  authMiddleware,
+  validate,
+  updateSubscriptionByTeacher
+);
+
 
 // Delete subscription
 router.delete("/:id", authMiddleware, validate, remove);

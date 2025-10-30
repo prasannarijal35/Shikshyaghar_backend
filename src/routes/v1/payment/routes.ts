@@ -12,7 +12,7 @@ import checkRole from "@/middlewares/checkRole.middleware";
 const router = express.Router();
 
 // POST: create subscription payment
-router.post("/", authMiddleware, validate, createSubscriptionPayment);
+router.post("/", validate, createSubscriptionPayment);
 
 // GET: verify Khalti payment
 router.get("/verify", verifyKhalti);
