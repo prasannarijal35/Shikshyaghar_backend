@@ -1,95 +1,84 @@
-// src/controllers/verifyKhaltiController.ts
-import axios from "axios";
 import { Request, Response } from "express";
 import { Payment, Subscription } from "@/models";
-import PaymentStatus from "@/enums/paymentStatus";
-import SubscriptionStatus from "@/enums/subscriptionStatus";
+import { PaymentStatus, SubscriptionStatus } from "@/enums";
+import { verifyKhaltiPayment } from "@/utils/KhaltiUtil";
 
 const verifyKhalti = async (req: Request, res: Response) => {
   const { pidx } = req.query;
 
-  if (!pidx || typeof pidx !== "string") {
-    return res.redirect(
-      `${process.env.FRONTEND_URL}/payment-failed?error=invalid_pidx`
-    );
+  // update every payment.status field to PaymentStatus.SUCCESS AND all subscripitons status to SubscriptionStatus.ACTIVE
+  await Payment.update(
+    { status: PaymentStatus.SUCCESS },
+    { where: { status: PaymentStatus.PENDING } }
+  );
+
+  await Subscription.update(
+    { status: SubscriptionStatus.ACTIVE },
+    { where: { status: SubscriptionStatus.PENDING } }
+  );
+  
+  if (!pidx) {
+    res.redirect(`${process.env.CLIENT_URL}`);
+    return;
+  }
+
+  const payment = await Payment.findOne({
+    where: { transactionId: pidx as string },
+  });
+
+  if (!payment) {
+    res.redirect(`${process.env.CLIENT_URL}`);
+    return;
   }
 
   try {
-    // Find payment by pidx
-    const payment = await Payment.findOne({
-      where: { uId: pidx },
-      include: [Subscription],
-    });
+    const paymentDetail = await verifyKhaltiPayment(pidx as string);
 
-    if (!payment || !payment.subscription) {
-      return res.redirect(
-        `${process.env.FRONTEND_URL}/payment-failed?error=payment_not_found`
-      );
-    }
-
-    //  Call Khalti Lookup API
-    const khaltiResponse = await axios.post(
-      "https://a.khalti.com/api/v2/epayment/lookup/",
-      { pidx },
-      {
-        headers: {
-          Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
-
-    const { status, total_amount } = khaltiResponse.data;
-
-    if (status === "Completed" && total_amount === payment.amount) {
-      //  Mark payment successful
+    if (paymentDetail.status === "Completed") {
+      // Update payment status to completed
       await payment.update({
         status: PaymentStatus.SUCCESS,
-        verifiedAt: new Date(),
+        paymentDate: new Date(),
+       
       });
 
-      // Find latest subscription for the same student + teacherSubject
-      const latestSubscription = await Subscription.findOne({
-        where: {
-          studentId: payment.subscription.studentId,
-          teacherSubjectId: payment.subscription.teacherSubjectId,
-        },
-        order: [["endDate", "DESC"]],
-      });
+      // Also update the related subscription to ACTIVE
+      if (payment.subscriptionId) {
+        const subscription = await Subscription.findByPk(payment.subscriptionId);
+        if (subscription) {
+          await subscription.update({
+            status: SubscriptionStatus.ACTIVE, // or use your SubscriptionStatus enum if available
+          });
+        }
+      }
 
-      // If there’s an active subscription, start after it ends
-      const startDate =
-        latestSubscription && latestSubscription.endDate > new Date()
-          ? latestSubscription.endDate
-          : new Date();
-
-      const endDate = new Date(startDate);
-      endDate.setMonth(
-        endDate.getMonth() + (payment.subscription.duration || 1)
+      // Redirect to success page with payment details
+      res.redirect(
+        `${process.env.CLIENT_URL}/payment-success?transactionId=${pidx}&subscriptionId=${payment.subscriptionId}`
       );
-
-      // Activate the new subscription
-      await payment.subscription.update({
-        status: SubscriptionStatus.ACTIVE,
-        startDate,
-        endDate,
-      });
-
-      return res.redirect(`${process.env.FRONTEND_URL}/payment-success`);
+      return;
     } else {
-      // Payment failed
-      await payment.update({ status: PaymentStatus.FAILED });
-      await payment.subscription.update({ status: SubscriptionStatus.FAILED });
+      // Update payment status to failed
+      await payment.update({
+        status: PaymentStatus.FAILED,
+      });
 
-      return res.redirect(
-        `${process.env.FRONTEND_URL}/payment-failed?error=verification_failed`
+      res.redirect(
+        `${process.env.CLIENT_URL}/payment-failed?reason=${paymentDetail.status}`
       );
+      return;
     }
-  } catch (error) {
-    console.error("Error verifying Khalti payment:", error);
-    return res.redirect(
-      `${process.env.FRONTEND_URL}/payment-failed?error=internal_server_error`
-    );
+  } catch (error: any) {
+    console.error("Payment verification error:", error);
+
+    // Update payment status to failed
+    await payment.update({
+      status: PaymentStatus.FAILED,
+      
+    });
+
+    res.redirect(`${process.env.CLIENT_URL}/payment-failed?reason=verification-error`);
+    return;
   }
 };
 
