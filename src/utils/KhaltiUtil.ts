@@ -1,92 +1,62 @@
-// src/utils/KhaltiUtil.ts
 import axios from "axios";
-import {
-  Payment,
-  Subscription,
-  TeacherSubject,
-  Subject,
-  Grade,
-} from "@/models";
-import GradeSubject from "@/models/GradeSubject.model";
+import {  User } from "@/models";
 
-interface CustomerInfo {
-  name: string;
-  email: string;
-}
-
-const createKhaltiPaymentURL = async (
-  payment: Payment,
-  customer?: CustomerInfo
+export const createKhaltiPaymentURL = async (
+  subscription: any,
+  returnUrl?: string
 ) => {
-  // Fetch subscription with nested relations
-  const subscription = await Subscription.findByPk(payment.subscriptionId, {
-    include: [
-      {
-        model: TeacherSubject,
-        include: [
-          {
-            model: GradeSubject,
-            include: [Subject, Grade],
-          },
-        ],
-      },
-    ],
-  });
+  const amountToPay = subscription.teacherSubject.price;
 
-  if (!subscription) throw new Error("Subscription not found");
-
-  const teacherSubject = subscription.teacherSubject;
-  if (!teacherSubject) throw new Error("TeacherSubject not found");
-
-  const gradeSubject = teacherSubject.gradeSubject;
-  if (!gradeSubject) throw new Error("GradeSubject not found");
-
-  const subject = gradeSubject.subject;
-  if (!subject) throw new Error("Subject not found");
-
-  const amount = payment.amount;
-
-  // Khalti payment payload
   const payload = {
-    return_url: `${process.env.BACKEND_URL}/api/v1/orders/payment/verify/khalti`,
-    website_url: process.env.FRONTEND_URL,
-    amount: amount * 100, // Convert to paisa
-    purchase_order_id: `PAY-${payment.id}`,
-    purchase_order_name: subject.name,
+    return_url:
+      returnUrl || `${process.env.APP_URL}/api/v1/membership/payment/verify/khalti`,
+    website_url: process.env.APP_URL, 
+    amount: amountToPay * 100, 
+    purchase_order_id: `subscription_${subscription.id}_${
+      1
+    }_${Date.now()}`,
+    purchase_order_name: `Subscription`,
+    customer_info: {
+      name: "Student",
+      email: "abhinav777@gmail.com",
+    },
     product_details: [
       {
-        identity: teacherSubject.id.toString(),
-        name: subject.name,
-        total_price: amount * 100,
+        identity: subscription.id.toString(),
+        name: "Subscription",
+        total_price: amountToPay * 100,
         quantity: 1,
-        unit_price: amount * 100,
+        unit_price: amountToPay * 100,
       },
     ],
-    customer_info: customer
-      ? { name: customer.name, email: customer.email }
-      : undefined,
   };
 
-  try {
-    const response = await axios.post(
-      "https://khalti.com/api/v2/epayment/initiate/",
-      payload,
-      {
-        headers: {
-          Authorization: `Key ${process.env.KHALTI_SECRET_KEY}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+  const response = await axios.post(
+    "https://khalti.com/api/v2/epayment/initiate/",
+    payload,
+    {
+      headers: {
+        Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
+      },
+    }
+  );
 
-    return response.data;
-  } catch (error: any) {
-    console.error(
-      "Khalti payment URL creation failed:",
-      error?.response?.data || error.message
-    );
-    throw new Error("Failed to create Khalti payment URL");
-  }
+  return response.data;
 };
 
-export default createKhaltiPaymentURL;
+export const verifyKhaltiPayment = async (pidx: string) => {
+  const response = await axios.post(
+    `https://khalti.com/api/v2/epayment/lookup/`,
+    {
+      pidx,
+    },
+    {
+      headers: {
+        Authorization: `key ${process.env.KHALTI_SECRET_KEY}`,
+        "Content-Type": "application/json",
+      },
+    }
+  );
+
+  return response.data;
+};
