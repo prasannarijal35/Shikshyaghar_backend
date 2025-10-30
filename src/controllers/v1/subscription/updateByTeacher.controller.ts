@@ -2,7 +2,9 @@ import { Request, Response, NextFunction } from "express";
 import { Subscription, Teacher, TeacherSubject } from "@/models";
 import SubscriptionStatus from "@/enums/subscriptionStatus";
 
-type AuthenticatedRequest = Request & { user?: { id: number; role: string; teacherId?: number } };
+type AuthenticatedRequest = Request & {
+  user?: { id: number; role: string; teacherId?: number };
+};
 
 const updateSubscriptionByTeacher = async (
   req: AuthenticatedRequest,
@@ -13,13 +15,17 @@ const updateSubscriptionByTeacher = async (
     const teacherUserId = req.user?.id;
 
     if (!teacherUserId) {
-      return res.status(401).json({ error: "Unauthorized: You must be logged in." });
+      return res
+        .status(401)
+        .json({ error: "Unauthorized: You must be logged in." });
     }
 
     // 1️ Find teacher profile linked to logged-in user
     const teacher = await Teacher.findOne({ where: { userId: teacherUserId } });
     if (!teacher) {
-      return res.status(403).json({ error: "Forbidden: You are not a teacher." });
+      return res
+        .status(403)
+        .json({ error: "Forbidden: You are not a teacher." });
     }
 
     const teacherId = teacher.id;
@@ -39,7 +45,8 @@ const updateSubscriptionByTeacher = async (
 
     if (!teacherSubject || teacherSubject.teacherId !== teacherId) {
       return res.status(403).json({
-        error: "Forbidden: You can only update subscriptions related to your subjects.",
+        error:
+          "Forbidden: You can only update subscriptions related to your subjects.",
       });
     }
 

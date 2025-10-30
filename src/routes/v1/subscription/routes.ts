@@ -8,6 +8,7 @@ import {
   remove,
   getByIdStudent,
   getByTeacherId,
+  updateSubscriptionByAdmin,
 } from "@/controllers/v1/subscription";
 
 import {
@@ -30,7 +31,7 @@ router.post(
 );
 
 // Get all subscriptions (admin/teacher view)
-router.get("/", authMiddleware, getAll);
+router.get("/", getAll);
 
 // Get subscriptions for a particular student
 router.get("/student", authMiddleware, getByIdStudent);
@@ -51,7 +52,7 @@ router.put(
   validate,
   updateSubscriptionByTeacher
 );
-
+router.put("/admin/:id", authMiddleware, validate, updateSubscriptionByAdmin);
 
 // Delete subscription
 router.delete("/:id", authMiddleware, validate, remove);
