@@ -58,10 +58,16 @@ class Payment extends Model<IPayment> {
   @Column({
     type: DataType.INTEGER,
     allowNull: false,
+    onDelete: "CASCADE", // 👈 Added this line
+    onUpdate: "CASCADE", // 👈 Added this line
   })
   subscriptionId!: number;
 
-  @BelongsTo(() => Subscription, "subscriptionId")
+  @BelongsTo(() => Subscription, {
+    foreignKey: "subscriptionId",
+    onDelete: "CASCADE", // 👈 Added this line
+    onUpdate: "CASCADE", // 👈 Added this line
+  })
   subscription!: Subscription;
 
   @ForeignKey(() => User)
