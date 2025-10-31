@@ -15,6 +15,6 @@ const router = express.Router();
 router.post("/", validate, createSubscriptionPayment);
 
 // GET: verify Khalti payment
-router.get("/verify", verifyKhalti);
+router.get("/verify/khalti", verifyKhalti);
 
 export default router;

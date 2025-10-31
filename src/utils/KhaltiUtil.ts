@@ -9,7 +9,7 @@ export const createKhaltiPaymentURL = async (
 
   const payload = {
     return_url:
-      returnUrl || `${process.env.APP_URL}/api/v1/membership/payment/verify/khalti`,
+      returnUrl || `${process.env.APP_URL}/api/v1/payments/verify/khalti`,
     website_url: process.env.APP_URL, 
     amount: amountToPay * 100, 
     purchase_order_id: `subscription_${subscription.id}_${
