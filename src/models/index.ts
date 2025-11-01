@@ -9,5 +9,6 @@ export { default as Message } from "./Message.model";
 export { default as Blog } from "./Blog.model";
 export { default as Review } from "./review.model";
 export { default as Community } from "./Community.model";
+export { default as Attendance } from "./Attendance.model";
 
 export * from "./subscriptions";

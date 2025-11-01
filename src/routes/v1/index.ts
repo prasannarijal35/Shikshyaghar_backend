@@ -16,8 +16,11 @@ import blogRoutes from "./blog/routes";
 import reviewRoutes from "./review/routes";
 import messageRoutes from "./message/routes";
 import communityRoutes from "./community/routes";
+import attendanceRoutes from "./attendance";
+
 router.use("/messages", messageRoutes);
 router.use("/community", communityRoutes);
+router.use("/attendance", attendanceRoutes);
 router.use("/auth", authRoutes);
 router.use("/users", userRoutes);
 router.use("/subjects", subjectRoutes);
